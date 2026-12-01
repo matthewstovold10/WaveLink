@@ -42,7 +42,7 @@ body {
 }
 
 main {
-  padding-bottom: 0px;
+  padding-bottom: 10px;
 }
 
 footer {
@@ -51,6 +51,14 @@ footer {
 
 .number {
   font-family: "Space Grotesk", "Space Mono", monospace;
+}
+
+:root {
+  --wind-1: #e3e8e5;
+  --wind-2: #c3d2d8;
+  --wind-3: #8fb3c2;
+  --wind-4: #2f5971;
+  --wind-5: #0f1e26;
 }
 
 header {
@@ -349,19 +357,19 @@ header {
 }
 
 .bar-slot[data-level="1"] .bar {
-  background: #e3e8e5;
+  background: var(--wind-1);
 }
 .bar-slot[data-level="2"] .bar {
-  background: #c3d2d8;
+  background: var(--wind-2);
 }
 .bar-slot[data-level="3"] .bar {
-  background: #8fb3c2;
+  background: var(--wind-3);
 }
 .bar-slot[data-level="4"] .bar {
-  background: #1e5a73;
+  background: var(--wind-4);
 }
 .bar-slot[data-level="5"] .bar {
-  background: #0f1e26;
+  background: var(--wind-5);
 }
 
 .bar-slot:first-child .bar {
@@ -1782,13 +1790,15 @@ footer p {
   background-color: #ffffff;
   border-radius: 14px;
   box-shadow: 0 0 0 1px #d3d9d6;
-  padding: 3px 15px 10px 15px;
+  padding: 14px 15px 12px;
   margin-top: 20px;
-  margin-bottom: 50px;
 }
 
 .site-forecast-header {
-  font-size: 11px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
 }
 
 .site-forecast-header h2 {
@@ -1798,22 +1808,31 @@ footer p {
   color: #0f1e26;
 }
 
-.forecast-days {
+.site-forecast-key {
+  font-size: 11px;
+  font-weight: 600;
+  color: #55626a;
+}
+
+/* day tiles */
+.wind-days {
   display: flex;
   gap: 6px;
 }
 
-.forecast-days input {
+/* hide the real radio buttons */
+.wind-days input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
 
-.forecast-days label {
+.wind-days label {
   flex: 1 1 0;
   min-width: 0;
-  padding: 9px 4px;
+  padding: 8px 2px;
   border-radius: 12px;
+  border: 1.5px solid transparent;
   background: #f2f4f3;
   display: flex;
   flex-direction: column;
@@ -1822,101 +1841,320 @@ footer p {
   cursor: pointer;
 }
 
-.forecast-days input:checked + label {
-  background: #0f1e26;
-  color: #eef1ef;
-}
-
-.day-name {
+.wind-days .day-name {
   font-size: 10px;
   font-weight: 700;
   color: #55626a;
 }
 
-.day-wind {
+.wind-days .day-wind {
   font-family: "Space Grotesk", sans-serif;
-  font-size: 18px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #0f1e26;
+}
+
+.wind-days .day-dir {
+  font-size: 10px;
+  font-weight: 700;
+  color: #55626a;
+}
+
+/* best day */
+.wind-days label.is-best {
+  background: #fbeee9;
+  border-color: #c9411a;
+}
+
+.wind-days label.is-best .day-name,
+.wind-days label.is-best .day-wind,
+.wind-days label.is-best .day-dir {
+  color: #c9411a;
+}
+
+/* selected day (comes last so it wins) */
+.wind-days input:checked + label {
+  background: #0f1e26;
+}
+
+.wind-days input:checked + label .day-name,
+.wind-days input:checked + label .day-wind,
+.wind-days input:checked + label .day-dir {
+  color: #eef1ef;
+}
+
+.wind-best {
+  margin: 10px 0 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e3e8e5;
+  font-size: 12px;
+  font-weight: 800;
+  color: #c9411a;
+}
+/* hourly chart */
+.wind-hours-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 12px 0 8px;
+}
+
+.wind-hours-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #55626a;
+}
+
+.wind-hours-key {
+  font-size: 11px;
+  font-weight: 600;
+  color: #55626a;
+}
+
+.wind-hours {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+}
+
+.wind-hour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wind-hour-plot {
+  position: relative;
+  width: 100%;
+  height: 84px;
+}
+
+.wind-hour-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--bar);
+  border-radius: 6px 6px 2px 2px;
+  background: #1e5a73;
+}
+
+.wind-hour-dot {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--dot) + 6px);
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: #0f1e26;
+}
+
+.wind-hour[data-level="1"] .wind-hour-bar {
+  background: var(--wind-1);
+}
+.wind-hour[data-level="2"] .wind-hour-bar {
+  background: var(--wind-2);
+}
+.wind-hour[data-level="3"] .wind-hour-bar {
+  background: var(--wind-3);
+}
+.wind-hour[data-level="4"] .wind-hour-bar {
+  background: var(--wind-4);
+}
+.wind-hour[data-level="5"] .wind-hour-bar {
+  background: var(--wind-5);
+}
+
+.wind-hour.is-now .wind-hour-bar {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 3.5px #c9411a;
+}
+
+/* key */
+.wind-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid #e3e8e5;
+  list-style: none;
+}
+
+.wind-legend li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #55626a;
+  white-space: nowrap;
+}
+
+.wind-legend li::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.wind-legend [data-level="1"]::before {
+  background: var(--wind-1);
+}
+.wind-legend [data-level="2"]::before {
+  background: var(--wind-2);
+}
+.wind-legend [data-level="3"]::before {
+  background: var(--wind-3);
+}
+.wind-legend [data-level="4"]::before {
+  background: var(--wind-4);
+}
+.wind-legend [data-level="5"]::before {
+  background: var(--wind-5);
+}
+
+.wind-hour-value {
+  margin-top: 6px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 16px;
   font-weight: 600;
   color: #0f1e26;
 }
 
-.day-dir {
+.wind-hour-label {
   font-size: 10px;
   font-weight: 700;
   color: #55626a;
 }
 
-.forecast-days input:checked + label .day-name,
-.forecast-days input:checked + label .day-wind,
-.forecast-days input:checked + label .day-dir {
-  color: #eef1ef;
-}
-
-.hours {
-  display: flex;
-  gap: 2px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #e3e8e5;
-
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin-left: -15px;
-  margin-right: -15px;
-  padding-left: 15px;
-  padding-right: 15px;
-  touch-action: pan-x;
-  overscroll-behavior-x: contain;
-}
-
-.hours::-webkit-scrollbar {
-  display: none;
-}
-
-.hour {
-  flex: 0 0 44px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-}
-
-.hour-label {
-  font-size: 10px;
-  font-weight: 700;
-  color: #55626a;
-}
-
-.hour.is-now .hour-label {
+.wind-hour.is-now .wind-hour-value,
+.wind-hour.is-now .wind-hour-label {
   color: #c9411a;
   font-weight: 800;
 }
 
-.hour-wind {
-  font-family: "Space Grotesk", sans-serif;
-  font-size: 18px;
-  font-weight: 600;
+.site-waves {
+  background-color: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px #d3d9d6;
+  padding: 3px 15px 10px 15px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+.site-waves-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 12px 0 10px;
+}
+
+.site-waves-header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
   color: #0f1e26;
 }
 
-.hour-arrow {
-  width: 13px;
-  height: 13px;
+.site-waves-key {
+  font-size: 11px;
+  font-weight: 600;
   color: #55626a;
 }
 
-.hour.is-daybreak {
-  border-left: 1px solid #e3e8e5;
-  padding-left: 6px;
-  margin-left: 4px;
+.wave-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
 }
 
-.hour.is-daybreak .hour-label {
+.wave-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 3px 8px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  min-width: 0;
+}
+
+.wave-day-name {
+  font-size: 10px;
+  font-weight: 700;
+  color: #55626a;
+}
+
+.wave-day.is-today .wave-day-name {
   color: #0f1e26;
   font-weight: 800;
 }
 
-.hour.is-night .hour-wind {
-  color: #8fb3c2;
+.wave-bar-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 56px;
+  margin: 6px 0 4px;
+}
+
+.wave-bar {
+  width: 100%;
+  height: var(--h, 10px);
+  border-radius: 7px 7px 3px 3px;
+  background: #1e5a73;
+}
+
+.wave-day[data-level="low"] .wave-bar {
+  background: #a9c4d0;
+}
+
+.wave-day.is-today .wave-bar {
+  background: #0f1e26;
+}
+
+.wave-height {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  color: #0f1e26;
+}
+
+.wave-day[data-level="low"] .wave-height {
+  color: #55626a;
+}
+
+.wave-period {
+  font-size: 10px;
+  font-weight: 700;
+  color: #55626a;
+}
+
+.wave-arrow {
+  width: 11px;
+  height: 11px;
+  color: #24343c;
+}
+
+.wave-day.is-best {
+  border-color: #c9411a;
+  background: #fbeee9;
+}
+
+.wave-day.is-best .wave-bar {
+  background: #c9411a;
+}
+
+.wave-day.is-best .wave-height,
+.wave-day.is-best .wave-period,
+.wave-day.is-best .wave-arrow {
+  color: #c9411a;
 }

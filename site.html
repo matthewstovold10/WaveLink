@@ -229,58 +229,31 @@
       <section class="site-forecast">
         <div class="site-forecast-header">
           <h2>Wind forecast</h2>
+          <span class="site-forecast-key">mph · midday</span>
         </div>
-        <div class="forecast-days">
-          <input type="radio" id="day-0" name="day" value="0" checked />
-          <label for="day-0">
-            <span class="day-name">Today</span>
-            <span class="day-wind">23</span>
-            <span class="day-dir">NE</span>
-          </label>
 
-          <input type="radio" id="day-1" name="day" value="1" />
-          <label for="day-1">
-            <span class="day-name">Tue</span>
-            <span class="day-wind">23</span>
-            <span class="day-dir">NE</span>
-          </label>
+        <div class="forecast-days wind-days" id="wind-days"></div>
+        <p class="wind-best" id="wind-best"></p>
 
-          <input type="radio" id="day-2" name="day" value="2" />
-          <label for="day-2">
-            <span class="day-name">Wed</span>
-            <span class="day-wind">23</span>
-            <span class="day-dir">NE</span>
-          </label>
-
-          <input type="radio" id="day-3" name="day" value="3" />
-          <label for="day-3">
-            <span class="day-name">Thu</span>
-            <span class="day-wind">23</span>
-            <span class="day-dir">NE</span>
-          </label>
-
-          <input type="radio" id="day-4" name="day" value="4" />
-          <label for="day-4">
-            <span class="day-name">Fri</span>
-            <span class="day-wind">23</span>
-            <span class="day-dir">NE</span>
-          </label>
-
-          <input type="radio" id="day-5" name="day" value="5" />
-          <label for="day-5">
-            <span class="day-name">Sat</span>
-            <span class="day-wind">23</span>
-            <span class="day-dir">NE</span>
-          </label>
-
-          <input type="radio" id="day-6" name="day" value="6" />
-          <label for="day-6">
-            <span class="day-name">Sun</span>
-            <span class="day-wind">23</span>
-            <span class="day-dir">NE</span>
-          </label>
+        <div class="wind-hours-head">
+          <span class="wind-hours-title" id="wind-hours-title"
+            >Today by hour</span
+          >
         </div>
-        <div class="hours" id="hours"></div>
+        <div class="wind-hours" id="wind-hours"></div>
+        <ul class="wind-legend" aria-label="Wind colour key, mph">
+          <li data-level="1">&lt;8</li>
+          <li data-level="2">8–12</li>
+          <li data-level="3">13–18</li>
+          <li data-level="4">19–24</li>
+          <li data-level="5">25+</li>
+        </ul>
+      </section>
+      <section class="site-waves">
+        <div class="site-waves-header">
+          <h2>Wave forecast</h2>
+        </div>
+        <div class="wave-days" id="wave-days"></div>
       </section>
     </main>
     <dialog class="sheet" id="check-in-sheet">

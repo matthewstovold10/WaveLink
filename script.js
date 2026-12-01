@@ -663,69 +663,142 @@ async function loadWind() {
 
 loadWind();
 
-async function loadForecast() {
-  const row = document.querySelector(".forecast-days");
-  if (!row) return;
-
-  const url =
-    "https://api.open-meteo.com/v1/forecast?latitude=55.5560&longitude=-1.5900" +
-    "&daily=wind_speed_10m_mean,wind_gusts_10m_mean,wind_direction_10m_dominant" +
-    "&forecast_days=7&wind_speed_unit=mph&timezone=Europe%2FLondon&cell_selection=sea";
-
-  try {
-    const res = await fetch(url);
-    const data = await res.json();
-    const d = data.daily;
-
-    row.innerHTML = d.time
-      .map((date, i) => {
-        const name =
-          i === 0
-            ? "Today"
-            : new Date(date).toLocaleDateString("en-GB", { weekday: "short" });
-
-        return `
-          <input type="radio" id="day-${i}" name="day" value="${i}" ${i === 0 ? "checked" : ""} />
-          <label for="day-${i}">
-            <span class="day-name">${name}</span>
-            <span class="day-wind">${Math.round(d.wind_speed_10m_mean[i])}</span>
-            <span class="day-dir">${degreesToCompass(d.wind_direction_10m_dominant[i])}</span>
-          </label>`;
-      })
-      .join("");
-  } catch (err) {
-    console.error("Couldn't load forecast:", err);
-  }
-}
-
-loadForecast();
-
 let HOURLY = null;
 
 async function loadHours() {
-  const row = document.getElementById("hours");
   const strip = document.querySelector(".strip-bars");
-  if (!row && !strip) return;
+  const windDays = document.getElementById("wind-days");
+  if (!strip && !windDays) return;
 
   const url =
     "https://api.open-meteo.com/v1/forecast?latitude=55.5560&longitude=-1.5900" +
-    "&hourly=wind_speed_10m,wind_direction_10m" +
+    "&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m" +
     "&forecast_days=7&wind_speed_unit=mph&timezone=Europe%2FLondon&cell_selection=sea";
 
   try {
     const res = await fetch(url);
     HOURLY = (await res.json()).hourly;
-    showHours(0);
     showStrip();
+    renderWindDays();
+    showWindHours(selectedWindDay);
   } catch (err) {
     console.error("Couldn't load hours:", err);
   }
 }
 
+// wind forecast (site page)
+
+let selectedWindDay = 0;
+
+// which hour in HOURLY is "now"
+function nowIndex(d) {
+  const i = d.time.findIndex((t) => new Date(t) > new Date()) - 1;
+  return i < 0 ? 0 : i;
+}
+
+function dayName(date, i, style = "short") {
+  return i === 0
+    ? "Today"
+    : date.toLocaleDateString("en-GB", { weekday: style });
+}
+
+function renderWindDays() {
+  const row = document.getElementById("wind-days");
+  if (!row || !HOURLY) return;
+
+  const d = HOURLY;
+  const now = nowIndex(d);
+  const days = [];
+
+  for (let day = 0; day < 7; day++) {
+    const n = day === 0 ? now : day * 24 + 12;
+    if (d.time[n] == null) break;
+
+    days.push({
+      day,
+      date: new Date(d.time[n]),
+      wind: Math.round(d.wind_speed_10m[n]),
+      gust: Math.round(d.wind_gusts_10m[n]),
+      dir: degreesToCompass(d.wind_direction_10m[n]),
+    });
+  }
+
+  const best = days.reduce((a, b) => (b.wind > a.wind ? b : a));
+
+  row.innerHTML = days
+    .map(
+      (x) => `
+      <input type="radio" id="wind-day-${x.day}" name="wind-day" value="${x.day}"
+        ${x.day === selectedWindDay ? "checked" : ""} />
+      <label for="wind-day-${x.day}" class="${x === best ? "is-best" : ""}">
+        <span class="day-name">${dayName(x.date, x.day)}</span>
+        <span class="day-wind">${x.wind}</span>
+        <span class="day-dir">${x.dir}</span>
+      </label>`,
+    )
+    .join("");
+
+  const bestEl = document.getElementById("wind-best");
+  if (bestEl) {
+    bestEl.textContent = `Best day: ${dayName(best.date, best.day, "long")}, ${best.wind} gusting ${best.gust}`;
+  }
+}
+
+function showWindHours(day) {
+  const row = document.getElementById("wind-hours");
+  if (!row || !HOURLY) return;
+
+  const d = HOURLY;
+  const now = nowIndex(d);
+  let indexes = [];
+
+  if (day === 0) {
+    const start = Math.max(0, now - 2);
+    for (let n = start; n < start + 8; n++) indexes.push(n);
+  } else {
+    for (let h = 9; h <= 23; h += 2) indexes.push(day * 24 + h);
+  }
+  indexes = indexes.filter((n) => d.time[n] != null);
+
+  const maxGust = Math.max(20, ...indexes.map((n) => d.wind_gusts_10m[n]));
+  const PLOT = 70;
+
+  row.innerHTML = indexes
+    .map((n) => {
+      const wind = Math.round(d.wind_speed_10m[n]);
+      const gust = Math.round(d.wind_gusts_10m[n]);
+      const isNow = day === 0 && n === now;
+
+      return `
+        <div class="wind-hour${isNow ? " is-now" : ""}" data-level="${windLevel(wind)}"
+             style="--bar: ${((wind / maxGust) * PLOT).toFixed(1)}px; --dot: ${((gust / maxGust) * PLOT).toFixed(1)}px">
+          <span class="wind-hour-plot">
+            <span class="wind-hour-dot"></span>
+            <span class="wind-hour-bar"></span>
+          </span>
+          <span class="wind-hour-value">${wind}</span>
+          <span class="wind-hour-label">${isNow ? "Now" : d.time[n].slice(11, 13)}</span>
+        </div>`;
+    })
+    .join("");
+
+  const title = document.getElementById("wind-hours-title");
+  if (title) {
+    title.textContent =
+      day === 0
+        ? "Today by hour"
+        : `${dayName(new Date(d.time[day * 24]), day, "long")} by hour`;
+  }
+}
+
+document.getElementById("wind-days")?.addEventListener("change", (e) => {
+  selectedWindDay = Number(e.target.value);
+  showWindHours(selectedWindDay);
+});
+
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     loadWind();
-    loadForecast();
     loadHours();
   }
 });
@@ -733,7 +806,7 @@ document.addEventListener("visibilitychange", () => {
 function windLevel(mph) {
   if (mph < 8) return 1;
   if (mph < 13) return 2;
-  if (mph < 18) return 3;
+  if (mph < 19) return 3;
   if (mph < 25) return 4;
   return 5;
 }
@@ -968,3 +1041,76 @@ function drawTide(times, levels) {
 }
 
 loadTide();
+
+// wave forecast
+
+async function loadWaves() {
+  const row = document.getElementById("wave-days");
+  if (!row) return;
+
+  const url =
+    "https://marine-api.open-meteo.com/v1/marine?latitude=55.5560&longitude=-1.5900" +
+    "&daily=wave_height_max,wave_period_max,wave_direction_dominant" +
+    "&forecast_days=7&timezone=Europe%2FLondon&cell_selection=sea";
+
+  try {
+    const d = (await fetch(url).then((r) => r.json())).daily;
+    const heights = d.wave_height_max;
+
+    const scaleMax = Math.max(1, ...heights.filter((h) => h != null));
+
+    let best = 0;
+    heights.forEach((h, i) => {
+      if (h != null && h > (heights[best] ?? -1)) best = i;
+    });
+
+    const MIN_H = 10;
+    const MAX_H = 56;
+
+    row.innerHTML = d.time
+      .map((date, i) => {
+        const h = heights[i];
+        const period = d.wave_period_max[i];
+        const dir = d.wave_direction_dominant[i];
+
+        const name =
+          i === 0
+            ? "Today"
+            : new Date(date).toLocaleDateString("en-GB", { weekday: "short" });
+
+        const barH =
+          h == null ? MIN_H : MIN_H + (h / scaleMax) * (MAX_H - MIN_H);
+
+        const classes =
+          "wave-day" +
+          (i === 0 ? " is-today" : "") +
+          (i === best ? " is-best" : "");
+        const level = h != null && h < 0.5 ? "low" : "mid";
+
+        const arrow =
+          dir == null
+            ? ""
+            : `<svg class="wave-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"
+                 style="transform: rotate(${dir + 180}deg)" aria-hidden="true">
+                 <path d="M12 20V5" /><path d="m6.2 11 5.8-6 5.8 6" />
+               </svg>`;
+
+        return `
+          <div class="${classes}" data-level="${level}">
+            <span class="wave-day-name">${name}</span>
+            <span class="wave-bar-track">
+              <span class="wave-bar" style="--h: ${barH.toFixed(1)}px"></span>
+            </span>
+            <span class="wave-height">${h == null ? "—" : h.toFixed(1)}</span>
+            <span class="wave-period">${period == null ? "" : Math.round(period) + " s"}</span>
+            ${arrow}
+          </div>`;
+      })
+      .join("");
+  } catch (err) {
+    console.error("Couldn't load waves:", err);
+  }
+}
+
+loadWaves();
