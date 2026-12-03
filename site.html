@@ -180,7 +180,7 @@
         <div class="hero-actions">
           <button type="button" class="check-in-button">
             <img src="assets/icons/ui/check-in-white.svg" alt="" />
-            Check in
+            <span class="check-in-text">Check in</span>
           </button>
           <button
             type="button"
@@ -255,6 +255,43 @@
         </div>
         <div class="wave-days" id="wave-days"></div>
       </section>
+      <section class="site-best">
+        <div class="site-best-header">
+          <span class="site-best-kicker">
+            Best <span id="best-sport">wing</span> window in the next 7
+            days</span
+          >
+          <h2 id="best-title">Checking the week…</h2>
+        </div>
+        <div class="site-best-stats" id="best-stats" hidden>
+          <div class="site-best-stat">
+            <span class="site-best-label">Wind</span>
+            <span class="site-best-value" id="best-wind">—</span>
+            <span class="site-best-sub" id="best-wind-sub"></span>
+          </div>
+          <div class="site-best-stat">
+            <span class="site-best-label">Tide</span>
+            <span class="site-best-value" id="best-tide">—</span>
+            <span class="site-best-sub" id="best-tide-sub"></span>
+          </div>
+          <div class="site-best-stat">
+            <span class="site-best-label">Waves</span>
+            <span class="site-best-value" id="best-wave">—</span>
+            <span class="site-best-sub" id="best-wave-sub"></span>
+          </div>
+        </div>
+
+        <div class="site-best-actions">
+          <button type="button" class="site-best-reminder" id="best-remind">
+            <img src="assets/icons/ui/bell-blue.svg" alt="" />
+            <span id="best-remind-text">Remind me</span>
+          </button>
+          <button type="button" class="site-best-share" id="best-share">
+            Share
+          </button>
+        </div>
+        <div class="wave-days" id="wave-days"></div>
+      </section>
     </main>
     <dialog class="sheet" id="check-in-sheet">
       <span class="sheet-grabber"></span>
@@ -305,7 +342,7 @@
       <div class="sheet-field">
         <span class="sheet-label">Until</span>
         <div class="until-display">
-          <img src="assets/icons/ui/clock-blue.svg" alt="" />
+          <img src="assets/icons/ui/clock.svg" alt="" />
           <span class="until-time" id="until-time">18:30</span>
           <span class="until-note" id="until-note">about 4 hrs</span>
         </div>
@@ -335,10 +372,7 @@
             checked
           />
           <label for="vis-friends"
-            ><img
-              src="assets/icons/nav/friends-blue.svg"
-              alt=""
-            />Friends</label
+            ><img src="assets/icons/nav/friends.svg" alt="" />Friends</label
           >
 
           <input
@@ -388,8 +422,8 @@
           id="report-photo-button"
           aria-label="Post a spot report"
         >
+          <img src="assets/icons/ui/camera.svg" alt="" />
           Post a report
-          <img src="assets/icons/ui/camera-blue.svg" alt="" />
         </button>
 
         <input

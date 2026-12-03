@@ -143,6 +143,7 @@ function checkIn(activity, until) {
 function checkOut() {
   localStorage.removeItem(CHECKIN_KEY);
   if (banner) banner.hidden = true;
+  updateCheckInButton(null);
 }
 
 function showBanner(record) {
@@ -153,6 +154,33 @@ function showBanner(record) {
   if (bannerSub) bannerSub.textContent = record.label;
 
   banner.hidden = false;
+  updateCheckInButton(record);
+}
+
+const checkInText = document.querySelector(".check-in-text");
+const originalCheckInText = checkInText ? checkInText.textContent : "Check in";
+
+function updateCheckInButton(record) {
+  if (!openBtn || !checkInText) return;
+
+  if (record) {
+    const until = record.endsAt
+      ? new Date(record.endsAt).toLocaleTimeString("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : null;
+
+    checkInText.textContent = until
+      ? `Checked in until ${until}`
+      : "Checked in";
+    openBtn.classList.add("is-checked-in");
+    openBtn.disabled = true;
+  } else {
+    checkInText.textContent = originalCheckInText;
+    openBtn.classList.remove("is-checked-in");
+    openBtn.disabled = false;
+  }
 }
 
 function loadCheckIn() {
@@ -596,7 +624,10 @@ document.querySelectorAll('input[name="activity"]').forEach((radio) => {
 
 const sportSelect = document.getElementById("sport");
 if (sportSelect) {
-  sportSelect.addEventListener("change", () => showActivity(sportSelect.value));
+  sportSelect.addEventListener("change", () => {
+    showActivity(sportSelect.value);
+    renderBestWindow();
+  });
 }
 
 const savedActivity = localStorage.getItem(ACTIVITY_KEY) || "wing";
@@ -673,14 +704,18 @@ async function loadHours() {
   const url =
     "https://api.open-meteo.com/v1/forecast?latitude=55.5560&longitude=-1.5900" +
     "&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m" +
+    "&daily=sunrise,sunset" +
     "&forecast_days=7&wind_speed_unit=mph&timezone=Europe%2FLondon&cell_selection=sea";
 
   try {
     const res = await fetch(url);
-    HOURLY = (await res.json()).hourly;
+    const json = await res.json();
+    HOURLY = json.hourly;
+    DAILY = json.daily;
     showStrip();
     renderWindDays();
     showWindHours(selectedWindDay);
+    renderBestWindow();
   } catch (err) {
     console.error("Couldn't load hours:", err);
   }
@@ -1114,3 +1149,200 @@ async function loadWaves() {
 }
 
 loadWaves();
+
+let DAILY = null;
+let MARINE_HOURLY = null;
+
+async function loadMarineHours() {
+  if (!document.querySelector(".site-best")) return;
+
+  const url =
+    "https://marine-api.open-meteo.com/v1/marine?latitude=55.5560&longitude=-1.5900" +
+    "&hourly=wave_height,wave_period,wave_direction,sea_level_height_msl" +
+    "&forecast_days=7&timezone=Europe%2FLondon&cell_selection=sea";
+
+  try {
+    MARINE_HOURLY = (await fetch(url).then((r) => r.json())).hourly;
+    renderBestWindow();
+  } catch (err) {
+    console.error("Couldn't load marine hours:", err);
+  }
+}
+
+function hourConditions(n) {
+  return {
+    wind: Math.round(HOURLY.wind_speed_10m[n]),
+    gust: Math.round(HOURLY.wind_gusts_10m[n]),
+    dir: degreesToCompass(HOURLY.wind_direction_10m[n]),
+    wave: MARINE_HOURLY.wave_height[n] ?? 0,
+    period: MARINE_HOURLY.wave_period[n] ?? 0,
+    swell: degreesToCompass(MARINE_HOURLY.wave_direction[n] ?? 0),
+  };
+}
+
+function isDaylight(n) {
+  const day = Math.floor(n / 24);
+  const start = new Date(HOURLY.time[n]).getTime();
+  const sunrise = new Date(DAILY.sunrise[day]).getTime();
+  const sunset = new Date(DAILY.sunset[day]).getTime();
+  const slack = 30 * 60 * 1000;
+
+  return start >= sunrise - slack && start + 3600000 <= sunset + slack;
+}
+
+const RANK = { poor: 0, moderate: 1, good: 2 };
+
+function hourScore(activity, c) {
+  const kind = ACTIVITIES[activity].verdict(c)[1];
+  let tweak = 0;
+
+  if (activity === "wing") tweak = 10 - Math.abs(c.wind - 20);
+  if (activity === "kite") tweak = 10 - Math.abs(c.wind - 22);
+  if (activity === "surf") tweak = c.wave * 5;
+  if (activity === "sup" || activity === "kayak") tweak = 10 - c.wind / 2;
+
+  return { rank: RANK[kind], score: RANK[kind] * 100 + tweak };
+}
+
+function findBestWindow(activity) {
+  const now = nowIndex(HOURLY);
+
+  const hours = [];
+  for (let n = now + 1; n < HOURLY.time.length; n++) {
+    if (!isDaylight(n)) continue;
+    hours.push({ n, ...hourScore(activity, hourConditions(n)) });
+  }
+  if (!hours.length) return null;
+
+  const topRank = Math.max(...hours.map((h) => h.rank));
+  if (topRank === 0) return null;
+
+  let best = null;
+  for (let i = 0; i < hours.length; i++) {
+    let sum = 0;
+    for (let len = 1; len <= 4; len++) {
+      const h = hours[i + len - 1];
+      if (!h || h.rank < topRank) break;
+      if (len > 1 && h.n !== hours[i + len - 2].n + 1) break;
+
+      sum += h.score;
+      if (len >= 2 && (!best || sum > best.sum)) {
+        best = { start: hours[i].n, len, sum };
+      }
+    }
+  }
+  return best;
+}
+
+function lastTurn(levels, times, n) {
+  for (let i = n; i >= 1; i--) {
+    const [p, c, x] = [levels[i - 1], levels[i], levels[i + 1]];
+    if ((c > p && c >= x) || (c < p && c <= x)) {
+      const { shift } = refine(levels, i);
+      const at = new Date(new Date(times[i]).getTime() + shift * 3600000);
+      return {
+        high: c > p,
+        at: at.toLocaleTimeString("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      };
+    }
+  }
+  return null;
+}
+
+let currentBest = null;
+
+function renderBestWindow() {
+  if (!document.querySelector(".site-best") || !HOURLY || !MARINE_HOURLY)
+    return;
+
+  const activity = localStorage.getItem(ACTIVITY_KEY) || "wing";
+  const title = document.getElementById("best-title");
+  const stats = document.getElementById("best-stats");
+  document.getElementById("best-sport").textContent = SPORT_SHORT[activity];
+
+  const best = findBestWindow(activity);
+  currentBest = best;
+
+  if (!best) {
+    title.textContent = "Nothing good this week";
+    stats.hidden = true;
+    return;
+  }
+
+  const first = best.start;
+  const last = best.start + best.len - 1;
+  const startTime = HOURLY.time[first].slice(11, 16);
+  const endHour = String(Number(HOURLY.time[last].slice(11, 13)) + 1).padStart(
+    2,
+    "0",
+  );
+  const day = Math.floor(first / 24);
+  const dayText =
+    day === 0
+      ? "Today"
+      : day === 1
+        ? "Tomorrow"
+        : new Date(HOURLY.time[first]).toLocaleDateString("en-GB", {
+            weekday: "short",
+          });
+
+  best.text = `${dayText} ${startTime}–${endHour}:00`;
+  title.textContent = best.text;
+
+  const slots = [];
+  for (let n = first; n <= last; n++) slots.push(hourConditions(n));
+  const mid = slots[Math.floor(slots.length / 2)];
+  const avgWind = Math.round(
+    slots.reduce((s, c) => s + c.wind, 0) / slots.length,
+  );
+  const maxGust = Math.max(...slots.map((c) => c.gust));
+
+  document.getElementById("best-wind").textContent = `${avgWind} ${mid.dir}`;
+  document.getElementById("best-wind-sub").textContent = `gusts ${maxGust}`;
+
+  const turn = lastTurn(
+    MARINE_HOURLY.sea_level_height_msl,
+    MARINE_HOURLY.time,
+    first,
+  );
+  if (turn) {
+    document.getElementById("best-tide").textContent = turn.high
+      ? "Falling"
+      : "Rising";
+    document.getElementById("best-tide-sub").textContent =
+      `from ${turn.at} ${turn.high ? "high" : "low"}`;
+  }
+
+  document.getElementById("best-wave").textContent = mid.wave.toFixed(1) + " m";
+  document.getElementById("best-wave-sub").textContent =
+    `${Math.round(mid.period)} s · ${mid.swell}`;
+
+  stats.hidden = false;
+  best.summary = `${PAGE_SPOT_NAME}: best ${SPORT_SHORT[activity]} window ${best.text}. ${avgWind} mph ${mid.dir} gusting ${maxGust}.`;
+}
+
+loadMarineHours();
+
+document.getElementById("best-remind")?.addEventListener("click", () => {
+  if (!currentBest) return;
+  localStorage.setItem("wl-best-reminder", currentBest.text);
+  document.getElementById("best-remind").classList.add("is-set");
+  document.getElementById("best-remind-text").textContent = "Reminder set";
+});
+
+document.getElementById("best-share")?.addEventListener("click", async () => {
+  if (!currentBest) return;
+  if (navigator.share) {
+    navigator.share({
+      title: "Wave Link",
+      text: currentBest.summary,
+      url: location.href,
+    });
+  } else {
+    await navigator.clipboard.writeText(currentBest.summary);
+    alert("Copied to clipboard");
+  }
+});
