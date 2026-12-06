@@ -444,7 +444,7 @@ const SITE_METRICS = {
   wing: (s) => [
     ["Wave", s.wave + " m", "Period", s.period + "s"],
     ["Tide", s.tide, s.tideNext || "", s.tideHeight || ""],
-    ["Temp", "15°/" + s.water + "°", "Air/Water", ""],
+    ["Temp", s.air + "°/" + s.water + "°", "Air/Water", ""],
   ],
 
   surf: (s) => [
@@ -456,7 +456,7 @@ const SITE_METRICS = {
   kite: (s) => [
     ["Wave", s.wave + " m", "Period", s.period + "s"],
     ["Tide", s.tide, s.tideNext || "", s.tideHeight || ""],
-    ["Temp", "15°/" + s.water + "°", "Air/Water", ""],
+    ["Temp", s.air + "°/" + s.water + "°", "Air/Water", ""],
   ],
 
   sup: (s) => [
@@ -709,6 +709,9 @@ function showActivity(activity) {
     const subEl = heroMetrics[i].querySelector(".spot-sub");
     if (subEl) subEl.textContent = sub || "";
   });
+
+  const siteRow = document.querySelector(".hero-metrics-site");
+  if (siteRow) siteRow.hidden = !!near.inland;
 
   const siteMetrics = document.querySelectorAll(
     ".hero-metrics-site .hero-metric-site",
@@ -1683,6 +1686,24 @@ function useNearestSpot() {
 
 useNearestSpot();
 
+let lockedScrollY = 0;
+
+function lockScroll() {
+  lockedScrollY = window.scrollY;
+  document.body.style.position = "fixed";
+  document.body.style.top = `-${lockedScrollY}px`;
+  document.body.style.left = "0";
+  document.body.style.right = "0";
+}
+
+function unlockScroll() {
+  document.body.style.position = "";
+  document.body.style.top = "";
+  document.body.style.left = "";
+  document.body.style.right = "";
+  window.scrollTo(0, lockedScrollY);
+}
+
 const searchSheet = document.getElementById("search-sheet");
 const searchOpenBtn = document.getElementById("search-open");
 
@@ -1794,7 +1815,7 @@ if (searchSheet && searchOpenBtn) {
               </span>
               <span class="search-result-wind">
                 <span>${s.wind}<small> mph</small></span>
-                <small>${s.dir} · ${s.wave} m</small>
+                <small>${s.inland ? s.dir + " · lake" : s.dir + " · " + s.wave + " m"}</small>
               </span>
             </a>
             <button
@@ -1829,7 +1850,7 @@ if (searchSheet && searchOpenBtn) {
     renderSportChips();
     renderSearch();
     searchSheet.showModal();
-    document.body.classList.add("sheet-open");
+    lockScroll();
     searchInput.focus();
     loadMissing();
   }
@@ -1838,9 +1859,7 @@ if (searchSheet && searchOpenBtn) {
   document
     .getElementById("search-close")
     .addEventListener("click", () => searchSheet.close());
-  searchSheet.addEventListener("close", () =>
-    document.body.classList.remove("sheet-open"),
-  );
+  searchSheet.addEventListener("close", unlockScroll);
   searchInput.addEventListener("input", renderSearch);
 
   searchSports.addEventListener("click", (e) => {

@@ -169,6 +169,7 @@ header {
   border: 0;
   background: #eef1ef;
   overflow-y: auto;
+  overscroll-behavior: contain;
   font-family:
     "Manrope",
     -apple-system,
@@ -309,6 +310,15 @@ header {
   border-radius: 16px;
   box-shadow: 0 0 0 1px #d3d9d6;
   overflow: hidden;
+}
+
+.search-result-top {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.search-result-top .spot-verdict {
+  white-space: nowrap;
 }
 
 .search-results li + li {
@@ -882,6 +892,12 @@ header {
 
 .add-friend .friend-name {
   color: #0f1e26;
+}
+
+.add-friend .friend-name {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.2;
 }
 
 .friend-tile,
@@ -1689,20 +1705,19 @@ footer p {
   margin-right: auto;
 }
 
-.star-location {
-  padding-right: 10px;
-}
-
-.star-location img {
-  width: 30px;
-}
-
 .bell-location {
-  padding-right: 10px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .bell-location img {
-  width: 26px;
+  display: block;
+  width: 24px;
+  height: 24px;
 }
 
 .sport-picker-site {
@@ -1835,6 +1850,10 @@ footer p {
   margin-top: 11px;
   padding-top: 11px;
   padding-bottom: 10px;
+}
+
+.hero-metrics-site[hidden] {
+  display: none;
 }
 
 .hero-metric-site {
