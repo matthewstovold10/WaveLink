@@ -60,15 +60,66 @@
           >ave<span class="brand-link">link</span></span
         >
       </a>
-      <img
+      <button
+        type="button"
         class="search-icon-header"
-        alt="Search Icon"
-        src="assets/icons/ui/search.svg"
-      />
+        id="search-open"
+        aria-label="Search Spots"
+      >
+        <img src="assets/icons/ui/search.svg" alt="" />
+      </button>
       <img class="bell" alt="Bell Icon" src="assets/icons/ui/bell.svg" />
       <span class="avatar">MS</span>
     </header>
     <main>
+      <dialog class="search-sheet" id="search-sheet" aria-label="Search spots">
+        <div class="search-top">
+          <label class="search-field">
+            <img src="assets/icons/ui/search.svg" alt="" />
+            <span class="visually-hidden">Search spots and places</span>
+            <input
+              type="search"
+              id="search-input"
+              placeholder="Spot, beach or town"
+              autocomplete="off"
+            />
+          </label>
+          <button type="button" class="search-cancel" id="search-close">
+            Close
+          </button>
+        </div>
+        <div
+          class="search-sports"
+          role="group"
+          aria-label="Show verdicts for"
+          id="search-sports"
+        ></div>
+
+        <div id="search-recent-wrap">
+          <h3 class="search-label">Recent</h3>
+          <div class="search-recents" id="search-recents"></div>
+        </div>
+
+        <div class="search-list-head">
+          <h3 class="search-label" id="search-list-title">Near you</h3>
+        </div>
+        <ul class="search-results" id="search-results"></ul>
+
+        <div class="search-empty" id="search-empty" hidden>
+          <p class="search-empty-title">No spots match that</p>
+          <p class="search-empty-sub">Try a beach or town name.</p>
+        </div>
+
+        <a href="map.html" class="browse-map">
+          <img src="assets/icons/ui/old-map-icon.svg" alt="" />
+          <span class="browse-map-text">Browse spots on the map</span>
+          <img
+            class="browse-map-chevron"
+            src="assets/icons/ui/chevron-right.svg"
+            alt=""
+          />
+        </a>
+      </dialog>
       <div class="checked-banner" id="checked-banner" hidden>
         <span class="checked-dot"></span>
         <div class="checked-text">
@@ -334,122 +385,7 @@
           <h3 class="favourite-spots-title">Favourite spots</h3>
           <a href="#" class="favourite-spots-edit">Edit</a>
         </div>
-        <div class="favourite-tiles">
-          <a
-            href="site.html?spot=beadnell"
-            class="favourite-tile"
-            data-spot="beadnell"
-          >
-            <div class="spot-upper">
-              <span class="spot-name">Beadnell Bay</span>
-              <span class="spot-verdict verdict--good">Good</span>
-              <span class="spot-dist">6 mi</span>
-            </div>
-            <div class="fav-metrics">
-              <div class="fav-metric">
-                <span class="spot-label">Wind</span>
-                <span class="spot-value spot-wind">23 SE</span>
-              </div>
-              <div class="fav-metric">
-                <span class="spot-label">Wave</span>
-                <span class="spot-value spot-wave">0.7m</span>
-              </div>
-              <div class="fav-metric">
-                <span class="spot-label">Water</span>
-                <span class="spot-value spot-water">14°</span>
-              </div>
-              <div class="fav-metric">
-                <span class="spot-label">Tide</span>
-                <span class="spot-value spot-tide">Rising</span>
-              </div>
-            </div>
-            <div class="spot-lower">
-              <div class="spot-avatars">
-                <span class="mini-avatar" style="background: #1e5a73">KA</span>
-                <span class="mini-avatar" style="background: #e04f15">PJ</span>
-                <span class="mini-avatar" style="background: #5b49c9">JL</span>
-                <span class="mini-more">+4</span>
-              </div>
-              <span class="spot-here">7 here now · 3 friends</span>
-              <img src="assets/icons/ui/chevron-right-blue.svg" alt="" />
-            </div>
-          </a>
-          <a
-            href="site.html?spot=budle"
-            class="favourite-tile"
-            data-spot="budle"
-          >
-            <div class="spot-upper">
-              <span class="spot-name">Budle Bay</span>
-              <span class="spot-verdict verdict--moderate">Light</span>
-              <span class="spot-dist">14 mi</span>
-            </div>
-            <div class="fav-metrics">
-              <div class="fav-metric">
-                <span class="spot-label">Wind</span>
-                <span class="spot-value spot-wind">13 SE</span>
-              </div>
-              <div class="fav-metric">
-                <span class="spot-label">Wave</span>
-                <span class="spot-value spot-wave">0.4m</span>
-              </div>
-              <div class="fav-metric">
-                <span class="spot-label">Water</span>
-                <span class="spot-value spot-water">14°</span>
-              </div>
-              <div class="fav-metric">
-                <span class="spot-label">Tide</span>
-                <span class="spot-value spot-tide">Rising</span>
-              </div>
-            </div>
-            <div class="spot-lower">
-              <div class="spot-avatars">
-                <span class="mini-avatar" style="background: #0e7c86">PJ</span>
-                <span class="mini-avatar" style="background: #1e5a73">KA</span>
-              </div>
-              <span class="spot-here">2 here now · 1 friends</span>
-              <img src="assets/icons/ui/chevron-right-blue.svg" alt="" />
-            </div>
-          </a>
-          <a
-            href="site.html?spot=seaburn"
-            class="favourite-tile"
-            data-spot="seaburn"
-          >
-            <div class="spot-upper">
-              <span class="spot-name">Seaburn</span>
-              <span class="spot-verdict verdict--good">Good</span>
-              <span class="spot-dist">38 mi</span>
-            </div>
-            <div class="fav-metrics">
-              <div class="fav-metric">
-                <span class="spot-label">Wind</span>
-                <span class="spot-value spot-wind">18 SE</span>
-              </div>
-              <div class="fav-metric">
-                <span class="spot-label">Wave</span>
-                <span class="spot-value spot-wave">0.3m</span>
-              </div>
-              <div class="fav-metric">
-                <span class="spot-label">Water</span>
-                <span class="spot-value spot-water">14°</span>
-              </div>
-              <div class="fav-metric">
-                <span class="spot-label">Tide</span>
-                <span class="spot-value spot-tide">Rising</span>
-              </div>
-            </div>
-            <div class="spot-lower">
-              <div class="spot-avatars">
-                <span class="mini-avatar" style="background: #e04f15">KA</span>
-                <span class="mini-avatar" style="background: #5b49c9">JL</span>
-                <span class="mini-avatar" style="background: #0e7c86">PJ</span>
-              </div>
-              <span class="spot-here">3 here now</span>
-              <img src="assets/icons/ui/chevron-right-blue.svg" alt="" />
-            </div>
-          </a>
-        </div>
+        <div class="favourite-tiles" id="favourite-tiles"></div>
       </section>
       <nav class="tab-bar">
         <a href="index.html" class="tab is-active">

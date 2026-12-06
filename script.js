@@ -10,6 +10,19 @@ const SPOTS = {
   tynemouth: { name: "Tynemouth", lat: 55.027, lon: -1.424 },
   southshields: { name: "South Shields", lat: 55.004, lon: -1.413 },
   seaburn: { name: "Seaburn", lat: 54.932, lon: -1.366 },
+  gullane: {
+    name: "Gullane Bay",
+    area: "North Berwick, East Lothian",
+    lat: 56.039,
+    lon: -2.836,
+  },
+  derwent: {
+    name: "Derwent Reservoir",
+    area: "Northumberland",
+    lat: 54.859,
+    lon: -1.975,
+    inland: true,
+  },
 };
 
 Object.values(SPOTS).forEach((s) => {
@@ -25,6 +38,51 @@ Object.values(SPOTS).forEach((s) => {
     air: "–",
   });
 });
+
+const CACHE_KEY = "wl-current-cache";
+const FRESH_FOR = 10 * 60 * 1000;
+const KEEP_FOR = 6 * 60 * 60 * 1000;
+
+const CACHED_FIELDS = [
+  "wind",
+  "gust",
+  "dir",
+  "air",
+  "sunset",
+  "lightLeft",
+  "wave",
+  "period",
+  "water",
+  "tide",
+  "tideNext",
+  "tideHeight",
+  "loadedAt",
+];
+
+function saveCache() {
+  const data = {};
+  for (const [key, s] of Object.entries(SPOTS)) {
+    if (!s.loadedAt) continue;
+    data[key] = {};
+    CACHED_FIELDS.forEach((f) => (data[key][f] = s[f]));
+  }
+  localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+}
+
+function loadCache() {
+  try {
+    const data = JSON.parse(localStorage.getItem(CACHE_KEY)) || {};
+    for (const [key, saved] of Object.entries(data)) {
+      if (SPOTS[key] && Date.now() - saved.loadedAt < KEEP_FOR) {
+        Object.assign(SPOTS[key], saved);
+      }
+    }
+  } catch {
+    localStorage.removeItem(CACHE_KEY);
+  }
+}
+
+loadCache();
 
 const HOME_SPOT = "beadnell";
 const NEAREST_KEY = "wl-nearest-spot";
@@ -59,6 +117,72 @@ function fillSpotNames() {
 }
 
 fillSpotNames();
+
+const FAV_KEY = "wl-favourites";
+const DEFAULT_FAVS = ["beadnell", "budle", "seaburn"];
+
+const STAR_SVG = `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>`;
+
+function getFavs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FAV_KEY));
+    if (Array.isArray(saved)) return saved.filter((k) => SPOTS[k]);
+  } catch {}
+  return DEFAULT_FAVS;
+}
+
+function isFav(key) {
+  return getFavs().includes(key);
+}
+
+function toggleFav(key) {
+  const favs = getFavs();
+  const next = favs.includes(key)
+    ? favs.filter((k) => k !== key)
+    : [...favs, key];
+  localStorage.setItem(FAV_KEY, JSON.stringify(next));
+}
+
+function renderFavTiles() {
+  const wrap = document.getElementById("favourite-tiles");
+  if (!wrap) return;
+
+  const favs = getFavs();
+
+  if (!favs.length) {
+    wrap.innerHTML = `
+      <p class="fav-empty">No favourite spots yet. Search for a spot and tap the star to add it here.</p>`;
+    return;
+  }
+
+  wrap.innerHTML = favs
+    .map((key) => {
+      const s = SPOTS[key];
+      const dist = s.miles != null ? Math.round(s.miles) + " mi" : "";
+      const cell = `
+        <div class="fav-metric">
+          <span class="spot-label"></span>
+          <span class="spot-value">–</span>
+        </div>`;
+
+      return `
+        <a href="site.html?spot=${key}" class="favourite-tile" data-spot="${key}">
+          <div class="spot-upper">
+            <span class="spot-name">${s.name}</span>
+            <span class="spot-verdict verdict--moderate">…</span>
+            <span class="spot-dist">${dist}</span>
+          </div>
+          <div class="fav-metrics">${cell.repeat(4)}</div>
+          <div class="spot-lower">
+            <span class="spot-here">See forecast</span>
+            <img src="assets/icons/ui/chevron-right-blue.svg" alt="" />
+          </div>
+        </a>`;
+    })
+    .join("");
+}
+
+renderFavTiles();
 
 const sheet = document.getElementById("check-in-sheet");
 const openBtn = document.querySelector(".check-in-button");
@@ -319,31 +443,31 @@ setupPhotoPicker("photo-button-site", "photo-input-site");
 const SITE_METRICS = {
   wing: (s) => [
     ["Wave", s.wave + " m", "Period", s.period + "s"],
-    ["Tide", s.tide, "High 15:42", "4.1 m"],
+    ["Tide", s.tide, s.tideNext || "", s.tideHeight || ""],
     ["Temp", "15°/" + s.water + "°", "Air/Water", ""],
   ],
 
   surf: (s) => [
     ["Swell", s.wave + " m", "Period", s.period + "s"],
     ["Wind", s.wind + " " + s.dir, "Gusts", s.gust + " mph"],
-    ["Tide", s.tide, "High 15:42", "4.1 m"],
+    ["Tide", s.tide, s.tideNext || "", s.tideHeight || ""],
   ],
 
   kite: (s) => [
     ["Wave", s.wave + " m", "Period", s.period + "s"],
-    ["Tide", s.tide, "High 15:42", "4.1 m"],
+    ["Tide", s.tide, s.tideNext || "", s.tideHeight || ""],
     ["Temp", "15°/" + s.water + "°", "Air/Water", ""],
   ],
 
   sup: (s) => [
     ["Wave", s.wave + " m", "Period", s.period + "s"],
-    ["Tide", s.tide, "High 15:42", "4.1 m"],
+    ["Tide", s.tide, s.tideNext || "", s.tideHeight || ""],
     ["Gusts", s.gust + " mph", "Wind", s.wind + " " + s.dir],
   ],
 
   kayak: (s) => [
     ["Swell", s.wave + " m", "Period", s.period + "s"],
-    ["Tide", s.tide, "High 15:42", "4.1 m"],
+    ["Tide", s.tide, s.tideNext || "", s.tideHeight || ""],
     ["Gusts", s.gust + " mph", "Wind", s.wind + " " + s.dir],
   ],
 };
@@ -359,7 +483,7 @@ const ACTIVITIES = {
     }),
     metrics: (s) => [
       ["Wave", s.wave + " m", "Period " + s.period + "s"],
-      ["Tide", s.tide, "High 15:42"],
+      ["Tide", s.tide, s.tideNext || ""],
       ["Air", s.air + "°", "Water " + s.water + "°"],
       ["Sunset", s.sunset || "—", s.lightLeft || ""],
     ],
@@ -397,7 +521,7 @@ const ACTIVITIES = {
     }),
     metrics: (s) => [
       ["Wind", s.wind + " " + s.dir, "Gusts " + s.gust],
-      ["Tide", s.tide, "High 15:42"],
+      ["Tide", s.tide, s.tideNext || ""],
       ["Air", s.air + "°", "Water " + s.water + "°"],
       ["Sunset", s.sunset || "—", s.lightLeft || ""],
     ],
@@ -425,7 +549,7 @@ const ACTIVITIES = {
     }),
     metrics: (s) => [
       ["Wave", s.wave + " m", "Period " + s.period + "s"],
-      ["Tide", s.tide, "High 15:42"],
+      ["Tide", s.tide, s.tideNext || ""],
       ["Air", s.air + "°", "Water " + s.water + "°"],
       ["Sunset", s.sunset || "—", s.lightLeft || ""],
     ],
@@ -453,7 +577,7 @@ const ACTIVITIES = {
     }),
     metrics: (s) => [
       ["Wind", s.wind + " " + s.dir, "Gusts " + s.gust],
-      ["Tide", s.tide, "High 15:42"],
+      ["Tide", s.tide, s.tideNext || ""],
       ["Air", s.air + "°", "Water " + s.water + "°"],
       ["Sunset", s.sunset || "—", s.lightLeft || ""],
     ],
@@ -480,10 +604,10 @@ const ACTIVITIES = {
       secValue: s.wave + " m",
     }),
     metrics: (s) => [
-      ["Swell", s.wave + " m"],
-      ["Tide", s.tide],
-      ["Temp", s.air + "°", "water " + s.water + "°"],
-      ["Gusts", s.gust + " mph"],
+      ["Swell", s.wave + " m", "Period " + s.period + "s"],
+      ["Tide", s.tide, s.tideNext || ""],
+      ["Air", s.air + "°", "Water " + s.water + "°"],
+      ["Gusts", s.gust + " mph", "Wind " + s.wind + " " + s.dir],
     ],
     fav: (s) => [
       ["Wind", s.wind + " " + s.dir],
@@ -661,33 +785,56 @@ function degreesToCompass(deg) {
   return points[Math.round(deg / 45) % 8];
 }
 
-async function loadCurrent(key) {
-  const s = SPOTS[key];
+async function fetchJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.json();
+}
 
-  const url =
-    "https://api.open-meteo.com/v1/forecast?" +
-    coords(key) +
-    "&current=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m" +
-    "&daily=sunset&forecast_days=1&wind_speed_unit=mph" +
-    "&timezone=Europe%2FLondon&cell_selection=sea";
+function tideInfo(times, levels) {
+  if (!times || !levels) return null;
 
-  const marineUrl =
-    "https://marine-api.open-meteo.com/v1/marine?" +
-    coords(key) +
-    "&current=wave_height,wave_period,sea_surface_temperature" +
-    "&timezone=Europe%2FLondon&cell_selection=sea";
+  const now = Date.now();
+  const i = times.findIndex((t) => new Date(t) > now) - 1;
+  if (i < 0 || levels[i] == null || levels[i + 1] == null) return null;
 
-  const [weather, marine] = await Promise.all([
-    fetch(url).then((r) => r.json()),
-    fetch(marineUrl).then((r) => r.json()),
-  ]);
+  const rising = levels[i + 1] > levels[i];
+  const state = rising ? "Rising" : "Falling";
 
-  s.wind = Math.round(weather.current.wind_speed_10m);
-  s.gust = Math.round(weather.current.wind_gusts_10m);
-  s.dir = degreesToCompass(weather.current.wind_direction_10m);
-  s.air = Math.round(weather.current.temperature_2m);
+  for (let j = Math.max(i, 1); j < levels.length - 1; j++) {
+    const [p, c, n] = [levels[j - 1], levels[j], levels[j + 1]];
+    if (p == null || c == null || n == null) continue;
 
-  if (weather.daily && weather.daily.sunset) {
+    if ((c > p && c >= n) || (c < p && c <= n)) {
+      const { shift, h } = refine(levels, j);
+      const at = new Date(new Date(times[j]).getTime() + shift * 3600000);
+      if (at.getTime() <= now) continue;
+
+      const time = at.toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      return {
+        state,
+        next: `${c > p ? "High" : "Low"} ${time}`,
+        height: (h + CHART_DATUM).toFixed(1) + " m",
+      };
+    }
+  }
+
+  return { state, next: "", height: "" };
+}
+
+function applyCurrent(s, weather, marine) {
+  if (weather && weather.current) {
+    s.wind = Math.round(weather.current.wind_speed_10m);
+    s.gust = Math.round(weather.current.wind_gusts_10m);
+    s.dir = degreesToCompass(weather.current.wind_direction_10m);
+    s.air = Math.round(weather.current.temperature_2m);
+    s.loadedAt = Date.now();
+  }
+
+  if (weather && weather.daily && weather.daily.sunset) {
     const setTime = weather.daily.sunset[0];
     s.sunset = setTime.slice(11, 16);
     const hoursLeft = (new Date(setTime) - Date.now()) / 3600000;
@@ -695,15 +842,81 @@ async function loadCurrent(key) {
       hoursLeft > 0 ? Math.round(hoursLeft) + " hr light" : "after dark";
   }
 
-  if (marine.current.wave_height != null) {
-    s.wave = Number(marine.current.wave_height.toFixed(1));
+  if (marine && marine.current) {
+    if (marine.current.wave_height != null) {
+      s.wave = Number(marine.current.wave_height.toFixed(1));
+    }
+    if (marine.current.wave_period != null) {
+      s.period = Math.round(marine.current.wave_period);
+    }
+    if (marine.current.sea_surface_temperature != null) {
+      s.water = Math.round(marine.current.sea_surface_temperature);
+    }
   }
-  if (marine.current.wave_period != null) {
-    s.period = Math.round(marine.current.wave_period);
+  const tide =
+    marine &&
+    marine.hourly &&
+    tideInfo(marine.hourly.time, marine.hourly.sea_level_height_msl);
+
+  if (tide) {
+    s.tide = tide.state;
+    s.tideNext = tide.next;
+    s.tideHeight = tide.height;
   }
-  if (marine.current.sea_surface_temperature != null) {
-    s.water = Math.round(marine.current.sea_surface_temperature);
-  }
+}
+
+async function loadCurrentMany(keys) {
+  const seaKeys = keys.filter((k) => !SPOTS[k].inland);
+  const lakeKeys = keys.filter((k) => SPOTS[k].inland);
+
+  await Promise.all([loadGroup(seaKeys, false), loadGroup(lakeKeys, true)]);
+  saveCache();
+}
+
+async function loadGroup(keys, inland) {
+  if (!keys.length) return;
+
+  const where =
+    "latitude=" +
+    keys.map((k) => SPOTS[k].lat).join(",") +
+    "&longitude=" +
+    keys.map((k) => SPOTS[k].lon).join(",");
+
+  const cell = inland ? "land" : "sea";
+
+  const url =
+    "https://api.open-meteo.com/v1/forecast?" +
+    where +
+    "&current=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m" +
+    "&daily=sunset&forecast_days=1&wind_speed_unit=mph" +
+    "&timezone=Europe%2FLondon&cell_selection=" +
+    cell;
+
+  const marineUrl =
+    "https://marine-api.open-meteo.com/v1/marine?" +
+    where +
+    "&current=wave_height,wave_period,sea_surface_temperature" +
+    "&hourly=sea_level_height_msl&forecast_days=2" +
+    "&timezone=Europe%2FLondon&cell_selection=sea";
+
+  const requests = [fetchJson(url)];
+  if (!inland) requests.push(fetchJson(marineUrl));
+
+  const [w, m] = await Promise.allSettled(requests);
+  if (w.status === "rejected")
+    console.error("Couldn't load weather:", w.reason);
+  if (m && m.status === "rejected")
+    console.error("Couldn't load waves:", m.reason);
+
+  const weather = w.status === "fulfilled" ? [].concat(w.value) : [];
+  const marine = m && m.status === "fulfilled" ? [].concat(m.value) : [];
+
+  keys.forEach((key, i) => applyCurrent(SPOTS[key], weather[i], marine[i]));
+}
+
+function isStale(key) {
+  const s = SPOTS[key];
+  return !s.loadedAt || Date.now() - s.loadedAt > FRESH_FOR;
 }
 
 async function loadWind() {
@@ -713,20 +926,20 @@ async function loadWind() {
   const keys = [...new Set([PAGE_SPOT_KEY, ...tileSpots])].filter(
     (k) => SPOTS[k],
   );
-  const results = await Promise.allSettled(keys.map(loadCurrent));
 
-  results.forEach((r, i) => {
-    if (r.status === "rejected") {
-      console.error(`Couldn't load conditions for ${keys[i]}:`, r.reason);
-    }
-  });
+  const stale = keys.filter(isStale);
+  if (stale.length) await loadCurrentMany(stale);
 
   showActivity(localStorage.getItem(ACTIVITY_KEY) || "wing");
+
+  window.wlDataReady = true;
+  window.dispatchEvent(new Event("wl:data-ready"));
 }
 
 loadWind();
 
 let HOURLY = null;
+let hoursLoadedAt = 0;
 
 async function loadHours() {
   const strip = document.querySelector(".strip-bars");
@@ -738,12 +951,14 @@ async function loadHours() {
     coords() +
     "&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m" +
     "&daily=sunrise,sunset" +
-    "&forecast_days=7&wind_speed_unit=mph&timezone=Europe%2FLondon&cell_selection=sea";
+    "&forecast_days=7&wind_speed_unit=mph&timezone=Europe%2FLondon&cell_selection=" +
+    (PAGE_SPOT.inland ? "land" : "sea");
 
   try {
     const res = await fetch(url);
     const json = await res.json();
     HOURLY = json.hourly;
+    hoursLoadedAt = Date.now();
     DAILY = json.daily;
     showStrip();
     renderWindDays();
@@ -862,10 +1077,9 @@ document.getElementById("wind-days")?.addEventListener("change", (e) => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) {
-    loadWind();
-    loadHours();
-  }
+  if (document.hidden) return;
+  loadWind();
+  if (Date.now() - hoursLoadedAt > FRESH_FOR) loadHours();
 });
 
 function windLevel(mph) {
@@ -989,6 +1203,10 @@ const HOURS_FWD = 9;
 
 async function loadTide() {
   if (!document.querySelector(".tide-chart-wrap")) return;
+  if (PAGE_SPOT.inland) {
+    document.querySelector(".tide").hidden = true;
+    return;
+  }
 
   const url =
     "https://marine-api.open-meteo.com/v1/marine?" +
@@ -1095,7 +1313,7 @@ function drawTide(times, levels) {
     )
     .join("");
 
-  const next = marks[0];
+  const next = marks.find((m) => m.hours > nowHours);
   if (next) {
     const state = next.high ? "Rising" : "Falling";
     document.getElementById("tide-state").textContent = state;
@@ -1103,6 +1321,7 @@ function drawTide(times, levels) {
       `${next.high ? "High" : "Low"} ${next.at} ${next.h.toFixed(1)} m`;
 
     SPOTS[PAGE_SPOT_KEY].tide = state;
+    showActivity(localStorage.getItem(ACTIVITY_KEY) || "wing");
   }
 }
 
@@ -1113,6 +1332,10 @@ loadTide();
 async function loadWaves() {
   const row = document.getElementById("wave-days");
   if (!row) return;
+  if (PAGE_SPOT.inland) {
+    document.querySelector(".site-waves").hidden = true;
+    return;
+  }
 
   const url =
     "https://marine-api.open-meteo.com/v1/marine?" +
@@ -1187,6 +1410,18 @@ let MARINE_HOURLY = null;
 
 async function loadMarineHours() {
   if (!document.querySelector(".site-best")) return;
+  if (PAGE_SPOT.inland) {
+    const hours = 7 * 24;
+    MARINE_HOURLY = {
+      time: [],
+      wave_height: Array(hours).fill(0),
+      wave_period: Array(hours).fill(0),
+      wave_direction: Array(hours).fill(0),
+      sea_level_height_msl: Array(hours).fill(0),
+    };
+    renderBestWindow();
+    return;
+  }
 
   const url =
     "https://marine-api.open-meteo.com/v1/marine?" +
@@ -1349,9 +1584,18 @@ function renderBestWindow() {
       `from ${turn.at} ${turn.high ? "high" : "low"}`;
   }
 
-  document.getElementById("best-wave").textContent = mid.wave.toFixed(1) + " m";
-  document.getElementById("best-wave-sub").textContent =
-    `${Math.round(mid.period)} s · ${mid.swell}`;
+  if (PAGE_SPOT.inland) {
+    document.getElementById("best-wave").textContent = "Flat";
+    document.getElementById("best-wave-sub").textContent = "lake";
+    document.getElementById("best-tide").textContent = "–";
+    document.getElementById("best-tide-sub").textContent = "no tide";
+  } else {
+    document.getElementById("best-wave").textContent =
+      mid.wave.toFixed(1) + " m";
+    document.getElementById("best-wave-sub").textContent =
+      `${Math.round(mid.period)} s · ${mid.swell}`;
+  }
+  `${Math.round(mid.period)} s · ${mid.swell}`;
 
   stats.hidden = false;
   best.summary = `${PAGE_SPOT_NAME}: best ${SPORT_SHORT[activity]} window ${best.text}. ${avgWind} mph ${mid.dir} gusting ${maxGust}.`;
@@ -1438,3 +1682,285 @@ function useNearestSpot() {
 }
 
 useNearestSpot();
+
+const searchSheet = document.getElementById("search-sheet");
+const searchOpenBtn = document.getElementById("search-open");
+
+if (searchSheet && searchOpenBtn) {
+  const searchInput = document.getElementById("search-input");
+  const searchResults = document.getElementById("search-results");
+  const searchEmpty = document.getElementById("search-empty");
+  const searchTitle = document.getElementById("search-list-title");
+  const searchSports = document.getElementById("search-sports");
+  const recentWrap = document.getElementById("search-recent-wrap");
+  const recentList = document.getElementById("search-recents");
+  const RECENT_KEY = "wl-recent-searches";
+
+  const escapeHtml = (t) =>
+    String(t).replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c],
+    );
+
+  function highlight(name, q) {
+    const i = name.toLowerCase().indexOf(q);
+    if (!q || i < 0) return escapeHtml(name);
+    return (
+      escapeHtml(name.slice(0, i)) +
+      "<mark>" +
+      escapeHtml(name.slice(i, i + q.length)) +
+      "</mark>" +
+      escapeHtml(name.slice(i + q.length))
+    );
+  }
+
+  function getRecents() {
+    try {
+      return JSON.parse(localStorage.getItem(RECENT_KEY)) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  function addRecent(key) {
+    const list = [key, ...getRecents().filter((k) => k !== key)].slice(0, 5);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  }
+
+  function renderSportChips() {
+    const current = localStorage.getItem(ACTIVITY_KEY) || "wing";
+    searchSports.innerHTML = Object.keys(ACTIVITIES)
+      .map(
+        (k) =>
+          `<button type="button" data-sport="${k}" aria-pressed="${k === current}">
+            <img src="assets/icons/activity/${k}.svg" alt="" width="19" height="19" />
+            ${SPORT_SHORT[k] === "SUP" ? "SUP" : k[0].toUpperCase() + k.slice(1)}
+          </button>`,
+      )
+      .join("");
+  }
+
+  function renderRecents(q) {
+    const recents = getRecents().filter((k) => SPOTS[k]);
+    recentWrap.hidden = q !== "" || recents.length === 0;
+    recentList.innerHTML = recents
+      .map(
+        (k) =>
+          `<button type="button" data-name="${escapeHtml(SPOTS[k].name)}">${escapeHtml(SPOTS[k].name)}</button>`,
+      )
+      .join("");
+  }
+
+  function renderSearch() {
+    const q = searchInput.value.trim().toLowerCase();
+    const activity = localStorage.getItem(ACTIVITY_KEY) || "wing";
+    const plan = ACTIVITIES[activity];
+
+    let list = Object.entries(SPOTS).filter(
+      ([, s]) =>
+        !q ||
+        s.name.toLowerCase().includes(q) ||
+        (s.area || "").toLowerCase().includes(q),
+    );
+    list.sort((a, b) => (a[1].miles ?? 9999) - (b[1].miles ?? 9999));
+    if (!q) list = list.slice(0, 6);
+
+    searchResults.innerHTML = list
+      .map(([key, s]) => {
+        const loaded = typeof s.wind === "number";
+        const [vText, vKind] = loaded ? plan.verdict(s) : ["…", "moderate"];
+        const sub = [s.area, s.miles != null ? Math.round(s.miles) + " mi" : ""]
+          .filter(Boolean)
+          .join(" · ");
+
+        const fav = isFav(key);
+
+        return `
+          <li class="search-row">
+            <a class="search-result" href="site.html?spot=${key}" data-spot="${key}">
+              <span class="search-result-text">
+                <span class="search-result-top">
+                  <span class="search-result-name">${highlight(s.name, q)}</span>
+                  <span class="spot-verdict verdict--${vKind}">${vText}</span>
+                </span>
+                <span class="search-result-sub">${escapeHtml(sub)}</span>
+              </span>
+              <span class="search-result-wind">
+                <span>${s.wind}<small> mph</small></span>
+                <small>${s.dir} · ${s.wave} m</small>
+              </span>
+            </a>
+            <button
+              type="button"
+              class="fav-star"
+              data-fav="${key}"
+              aria-pressed="${fav}"
+              aria-label="${fav ? "Remove" : "Add"} ${escapeHtml(s.name)} ${fav ? "from" : "to"} favourites"
+            >${STAR_SVG}</button>
+          </li>`;
+      })
+      .join("");
+
+    searchTitle.textContent = q
+      ? `${list.length} ${list.length === 1 ? "spot" : "spots"}`
+      : "Near you";
+    searchEmpty.hidden = list.length > 0;
+    renderRecents(q);
+  }
+
+  async function loadMissing() {
+    const missing = Object.keys(SPOTS).filter(
+      (k) => typeof SPOTS[k].wind !== "number",
+    );
+    if (!missing.length) return;
+    await loadCurrentMany(missing);
+    renderSearch();
+  }
+
+  function openSearch() {
+    searchInput.value = "";
+    renderSportChips();
+    renderSearch();
+    searchSheet.showModal();
+    document.body.classList.add("sheet-open");
+    searchInput.focus();
+    loadMissing();
+  }
+
+  searchOpenBtn.addEventListener("click", openSearch);
+  document
+    .getElementById("search-close")
+    .addEventListener("click", () => searchSheet.close());
+  searchSheet.addEventListener("close", () =>
+    document.body.classList.remove("sheet-open"),
+  );
+  searchInput.addEventListener("input", renderSearch);
+
+  searchSports.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-sport]");
+    if (!btn) return;
+    const sport = btn.dataset.sport;
+    const radio = document.getElementById(sport);
+    if (radio) radio.checked = true;
+    showActivity(sport);
+    renderSportChips();
+    renderSearch();
+  });
+
+  recentList.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-name]");
+    if (!btn) return;
+    searchInput.value = btn.dataset.name;
+    renderSearch();
+  });
+
+  searchResults.addEventListener("click", (e) => {
+    const star = e.target.closest("button[data-fav]");
+    if (star) {
+      const key = star.dataset.fav;
+      toggleFav(key);
+      renderSearch();
+      refreshFavourites();
+      searchResults.querySelector(`[data-fav="${key}"]`)?.focus();
+      return;
+    }
+
+    const link = e.target.closest("a[data-spot]");
+    if (link) addRecent(link.dataset.spot);
+  });
+}
+
+function refreshFavourites() {
+  renderFavTiles();
+  showActivity(localStorage.getItem(ACTIVITY_KEY) || "wing");
+  showDistances();
+
+  const needsData = getFavs().some((k) => typeof SPOTS[k].wind !== "number");
+  if (needsData) loadWind();
+}
+
+const favToggle = document.getElementById("fav-toggle");
+if (favToggle) {
+  favToggle.innerHTML = STAR_SVG;
+
+  const updateStar = () => {
+    const on = isFav(PAGE_SPOT_KEY);
+    favToggle.setAttribute("aria-pressed", on);
+    favToggle.setAttribute(
+      "aria-label",
+      `${on ? "Remove" : "Add"} ${PAGE_SPOT_NAME} ${on ? "from" : "to"} favourites`,
+    );
+  };
+
+  updateStar();
+  favToggle.addEventListener("click", () => {
+    toggleFav(PAGE_SPOT_KEY);
+    updateStar();
+  });
+}
+
+function enableSwipeToClose(sheetEl) {
+  if (!sheetEl) return;
+
+  const handles = sheetEl.querySelectorAll(
+    ".sheet-grabber, .sheet-head, .done-top",
+  );
+
+  let startY = 0;
+  let dy = 0;
+  let startTime = 0;
+  let dragging = false;
+
+  function start(e) {
+    dragging = true;
+    startY = e.clientY;
+    dy = 0;
+    startTime = Date.now();
+    sheetEl.classList.add("is-dragging");
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  function move(e) {
+    if (!dragging) return;
+    dy = Math.max(0, e.clientY - startY);
+    sheetEl.style.transform = `translateY(${dy}px)`;
+  }
+
+  function end() {
+    if (!dragging) return;
+    dragging = false;
+    sheetEl.classList.remove("is-dragging");
+
+    const speed = dy / (Date.now() - startTime);
+    const farEnough = dy > sheetEl.offsetHeight * 0.25;
+    const flicked = speed > 0.5 && dy > 30;
+
+    if (farEnough || flicked) {
+      sheetEl.style.transform = "translateY(100%)";
+      setTimeout(() => sheetEl.close(), 250);
+    } else {
+      sheetEl.style.transform = "";
+    }
+  }
+
+  handles.forEach((h) => {
+    h.addEventListener("pointerdown", start);
+    h.addEventListener("pointermove", move);
+    h.addEventListener("pointerup", end);
+    h.addEventListener("pointercancel", end);
+  });
+
+  sheetEl.addEventListener("close", () => {
+    sheetEl.style.transform = "";
+  });
+}
+
+enableSwipeToClose(document.getElementById("check-in-sheet"));
+enableSwipeToClose(document.getElementById("done-sheet"));

@@ -144,6 +144,291 @@ header {
   white-space: nowrap;
 }
 
+/* search overlay */
+
+.search-icon-header {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.search-icon-header img {
+  display: block;
+  width: 21px;
+  height: 21px;
+}
+
+.search-sheet {
+  width: 100%;
+  max-width: 402px;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px 24px;
+  border: 0;
+  background: #eef1ef;
+  overflow-y: auto;
+  font-family:
+    "Manrope",
+    -apple-system,
+    sans-serif;
+}
+
+.search-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.search-sheet::backdrop {
+  background: #eef1ef;
+}
+
+.search-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-field {
+  flex: 1;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #0f1e26;
+}
+
+.search-field img {
+  width: 19px;
+  height: 19px;
+}
+
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f1e26;
+}
+
+.search-cancel {
+  border: 0;
+  background: none;
+  padding: 12px 2px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f1e26;
+  cursor: pointer;
+}
+
+.search-sports {
+  display: flex;
+  gap: 7px;
+  padding: 5px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px #d3d9d6;
+  flex-shrink: 0;
+}
+
+.search-sports button {
+  flex: 1 1 0;
+  height: 46px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  color: #24343c;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.search-sports button img {
+  width: 19px;
+  height: 19px;
+}
+
+.search-sports button[aria-pressed="true"] {
+  background: #0f1e26;
+  color: #eef1ef;
+}
+
+.search-sports button[aria-pressed="true"] img {
+  filter: brightness(0) invert(1);
+}
+
+.search-label {
+  margin: 0 0 9px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #55626a;
+}
+
+.search-recents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.search-recents button {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: 1px solid #d3d9d6;
+  background: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f1e26;
+  cursor: pointer;
+}
+
+.search-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px #d3d9d6;
+  overflow: hidden;
+}
+
+.search-results li + li {
+  border-top: 1px solid #e3e8e5;
+}
+
+.search-result {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  color: #0f1e26;
+  text-decoration: none;
+}
+
+.search-result-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.search-result-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.search-result-name {
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.search-result-name mark {
+  background: none;
+  color: #c9411a;
+  font-weight: 900;
+}
+
+.search-result-sub,
+.search-result-wind small {
+  font-size: 12px;
+  font-weight: 600;
+  color: #55626a;
+}
+
+.search-result-wind {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.search-empty {
+  padding: 22px 18px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #d3d9d6;
+}
+
+.search-empty-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.search-empty-sub {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #55626a;
+}
+
+.browse-map {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 0 16px 0 18px;
+  margin-top: 2px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #d3d9d6;
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f1e26;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.browse-map img {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.browse-map-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.browse-map .browse-map-chevron {
+  width: 14px;
+  height: 14px;
+}
+
+.browse-map:active {
+  background: #f2f4f3;
+}
+
+.browse-map:focus-visible {
+  outline: 2px solid #0f1e26;
+  outline-offset: 2px;
+}
+
 .condition-near {
   background-color: #ffffff;
   border-radius: 14px;
@@ -763,19 +1048,16 @@ header {
   gap: 2px;
 }
 
-/* wave + water sit a step down from wind, as on the artboard */
 .fav-metric .spot-value {
   font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.2px;
 }
 
-/* wind is always the first cell */
 .fav-metric:nth-child(1) .spot-value {
   font-size: 18px;
 }
 
-/* tide is always the last cell, and it is a word, not a number */
 .fav-metric:nth-child(4) .spot-value {
   font-family:
     "Manrope",
@@ -1070,6 +1352,37 @@ body.sheet-open {
   background: #d3d9d6;
   align-self: center;
   flex-shrink: 0;
+}
+
+.sheet {
+  transition: transform 0.25s ease;
+}
+
+.sheet.is-dragging {
+  transition: none;
+}
+
+.sheet-grabber,
+.sheet-head,
+.done-top {
+  touch-action: none;
+}
+
+.sheet-grabber {
+  position: relative;
+  cursor: grab;
+}
+
+.sheet-grabber::before {
+  content: "";
+  position: absolute;
+  inset: -14px -60px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    transition: none;
+  }
 }
 
 .sheet h2 {
@@ -2273,4 +2586,61 @@ footer p {
 
 .site-best {
   margin-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+}
+
+.search-row .search-result {
+  flex: 1;
+  min-width: 0;
+  padding-right: 4px;
+}
+
+.fav-star {
+  width: 48px;
+  height: 48px;
+  margin-right: 4px;
+  flex: none;
+  border: 0;
+  background: none;
+  color: #55626a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.fav-star[aria-pressed="true"] {
+  color: #c9411a;
+}
+
+.fav-star[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.star-location.fav-star {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+}
+
+.star-location.fav-star svg {
+  width: 26px;
+  height: 26px;
+}
+
+.fav-empty {
+  margin: 0;
+  padding: 22px 18px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #d3d9d6;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #55626a;
 }

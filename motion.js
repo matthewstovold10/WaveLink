@@ -42,9 +42,13 @@
     const brand = document.querySelector(".brand");
     document.body.classList.add("is-splashing");
 
-    // Swap this for your real loading, e.g. fetching the weather:
-    //   const dataReady = fetch("...").then((r) => r.json());
-    const dataReady = new Promise((resolve) => setTimeout(resolve, 2600));
+    // Finish as soon as script.js says the weather has loaded,
+    // but never wait more than 4 seconds (e.g. no signal)
+    const dataReady = new Promise((resolve) => {
+      if (window.wlDataReady) return resolve(); // already loaded
+      window.addEventListener("wl:data-ready", resolve, { once: true });
+      setTimeout(resolve, 4000);
+    });
 
     // The rise and the first swell take about 1.9s to play through
     const introDone = new Promise((resolve) =>

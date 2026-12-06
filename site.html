@@ -42,9 +42,13 @@
         <img src="assets/icons/ui/chevron-left-blue.svg" alt="" />
       </a>
       <h2 class="header-site-location" data-spot-name>Beadnell Bay</h2>
-      <a href="#" class="star-location">
-        <img src="assets/icons/ui/star-filled-blue.svg" alt="" />
-      </a>
+      <button
+        type="button"
+        class="star-location fav-star"
+        id="fav-toggle"
+        aria-pressed="false"
+        aria-label="Add to favourites"
+      ></button>
       <a href="#" class="bell-location">
         <img src="assets/icons/ui/bell.svg" alt="" />
       </a>
@@ -229,7 +233,7 @@
       <section class="site-forecast">
         <div class="site-forecast-header">
           <h2>Wind forecast</h2>
-          <span class="site-forecast-key">mph · midday</span>
+          <span class="site-forecast-key">mph</span>
         </div>
 
         <div class="forecast-days wind-days" id="wind-days"></div>
