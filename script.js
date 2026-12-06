@@ -1,3 +1,65 @@
+const SPOTS = {
+  beadnell: { name: "Beadnell Bay", lat: 55.556, lon: -1.59 },
+  budle: { name: "Budle Bay", lat: 55.625, lon: -1.745 },
+  bamburgh: { name: "Bamburgh", lat: 55.609, lon: -1.708 },
+  embleton: { name: "Embleton Bay", lat: 55.497, lon: -1.608 },
+  alnmouth: { name: "Alnmouth", lat: 55.387, lon: -1.606 },
+  druridge: { name: "Druridge Bay", lat: 55.293, lon: -1.565 },
+  newbiggin: { name: "Newbiggin", lat: 55.184, lon: -1.507 },
+  blyth: { name: "Blyth Beach", lat: 55.112, lon: -1.497 },
+  tynemouth: { name: "Tynemouth", lat: 55.027, lon: -1.424 },
+  southshields: { name: "South Shields", lat: 55.004, lon: -1.413 },
+  seaburn: { name: "Seaburn", lat: 54.932, lon: -1.366 },
+};
+
+Object.values(SPOTS).forEach((s) => {
+  Object.assign(s, {
+    wind: "–",
+    gust: "–",
+    dir: "",
+    wave: "–",
+    period: "–",
+    swell: "",
+    tide: "–",
+    water: "–",
+    air: "–",
+  });
+});
+
+const HOME_SPOT = "beadnell";
+const NEAREST_KEY = "wl-nearest-spot";
+
+function getFixedSpotKey() {
+  const fromUrl = new URLSearchParams(location.search).get("spot");
+  if (fromUrl && SPOTS[fromUrl]) return fromUrl;
+
+  const fromBody = document.body.dataset.spot;
+  if (fromBody && SPOTS[fromBody]) return fromBody;
+
+  return null;
+}
+
+const FIXED_SPOT = getFixedSpotKey();
+const lastNearest = localStorage.getItem(NEAREST_KEY);
+
+let PAGE_SPOT_KEY =
+  FIXED_SPOT || (SPOTS[lastNearest] ? lastNearest : HOME_SPOT);
+let PAGE_SPOT = SPOTS[PAGE_SPOT_KEY];
+let PAGE_SPOT_NAME = PAGE_SPOT.name;
+
+function coords(key = PAGE_SPOT_KEY) {
+  const s = SPOTS[key];
+  return `latitude=${s.lat}&longitude=${s.lon}`;
+}
+
+function fillSpotNames() {
+  document.querySelectorAll("[data-spot-name]").forEach((el) => {
+    el.textContent = PAGE_SPOT_NAME;
+  });
+}
+
+fillSpotNames();
+
 const sheet = document.getElementById("check-in-sheet");
 const openBtn = document.querySelector(".check-in-button");
 const confirmBtn = document.querySelector(".btn-primary");
@@ -100,15 +162,6 @@ const SPORT_SHORT = {
 };
 
 const CHECKIN_KEY = "wl-checkin";
-
-const SPOT_NAMES = {
-  beadnell: "Beadnell Bay",
-  budle: "Budle Bay",
-  seaburn: "Seaburn",
-};
-
-const PAGE_SPOT_KEY = document.body.dataset.spot || "beadnell";
-const PAGE_SPOT_NAME = SPOT_NAMES[PAGE_SPOT_KEY] || "this spot";
 
 function checkIn(activity, until) {
   const name = ACTIVITY_NAMES[activity];
@@ -262,42 +315,6 @@ function setupPhotoPicker(buttonId, inputId) {
 setupPhotoPicker("photo-button", "photo-input");
 setupPhotoPicker("report-photo-button", "report-photo-input");
 setupPhotoPicker("photo-button-site", "photo-input-site");
-
-const SPOTS = {
-  beadnell: {
-    wind: 23,
-    gust: 27,
-    dir: "SE",
-    wave: 0.7,
-    period: 6,
-    swell: "SE",
-    tide: "Rising",
-    water: 14,
-    air: 15,
-  },
-  budle: {
-    wind: 13,
-    gust: 17,
-    dir: "SE",
-    wave: 0.4,
-    period: 4,
-    swell: "SE",
-    tide: "Rising",
-    water: 14,
-    air: 15,
-  },
-  seaburn: {
-    wind: 18,
-    gust: 22,
-    dir: "SE",
-    wave: 0.3,
-    period: 5,
-    swell: "SE",
-    tide: "Rising",
-    water: 14,
-    air: 15,
-  },
-};
 
 const SITE_METRICS = {
   wing: (s) => [
@@ -586,7 +603,7 @@ function showActivity(activity) {
   }
 
   document.querySelectorAll(".favourite-tile").forEach((card) => {
-    const spot = SPOTS[card.dataset.spot.split(" ")[0]];
+    const spot = SPOTS[card.dataset.spot];
     if (!spot) return;
 
     const cells = card.querySelectorAll(".fav-metric");
@@ -644,52 +661,67 @@ function degreesToCompass(deg) {
   return points[Math.round(deg / 45) % 8];
 }
 
-async function loadWind() {
+async function loadCurrent(key) {
+  const s = SPOTS[key];
+
   const url =
-    "https://api.open-meteo.com/v1/forecast?latitude=55.5560&longitude=-1.5900" +
+    "https://api.open-meteo.com/v1/forecast?" +
+    coords(key) +
     "&current=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m" +
-    "&daily=sunset" +
-    "&forecast_days=1&wind_speed_unit=mph&timezone=Europe%2FLondon&cell_selection=sea";
+    "&daily=sunset&forecast_days=1&wind_speed_unit=mph" +
+    "&timezone=Europe%2FLondon&cell_selection=sea";
 
   const marineUrl =
-    "https://marine-api.open-meteo.com/v1/marine?latitude=55.5560&longitude=-1.5900" +
+    "https://marine-api.open-meteo.com/v1/marine?" +
+    coords(key) +
     "&current=wave_height,wave_period,sea_surface_temperature" +
     "&timezone=Europe%2FLondon&cell_selection=sea";
 
-  try {
-    const [weather, marine] = await Promise.all([
-      fetch(url).then((r) => r.json()),
-      fetch(marineUrl).then((r) => r.json()),
-    ]);
+  const [weather, marine] = await Promise.all([
+    fetch(url).then((r) => r.json()),
+    fetch(marineUrl).then((r) => r.json()),
+  ]);
 
-    SPOTS.beadnell.wind = Math.round(weather.current.wind_speed_10m);
-    SPOTS.beadnell.gust = Math.round(weather.current.wind_gusts_10m);
-    SPOTS.beadnell.dir = degreesToCompass(weather.current.wind_direction_10m);
-    SPOTS.beadnell.air = Math.round(weather.current.temperature_2m);
+  s.wind = Math.round(weather.current.wind_speed_10m);
+  s.gust = Math.round(weather.current.wind_gusts_10m);
+  s.dir = degreesToCompass(weather.current.wind_direction_10m);
+  s.air = Math.round(weather.current.temperature_2m);
 
-    if (weather.daily && weather.daily.sunset) {
-      const setTime = weather.daily.sunset[0];
-      SPOTS.beadnell.sunset = setTime.slice(11, 16);
-
-      const hoursLeft = (new Date(setTime) - Date.now()) / 3600000;
-      SPOTS.beadnell.lightLeft =
-        hoursLeft > 0 ? Math.round(hoursLeft) + " hr light" : "after dark";
-    }
-
-    if (marine.current.wave_height != null) {
-      SPOTS.beadnell.wave = Number(marine.current.wave_height.toFixed(1));
-    }
-    if (marine.current.wave_period != null) {
-      SPOTS.beadnell.period = Math.round(marine.current.wave_period);
-    }
-    if (marine.current.sea_surface_temperature != null) {
-      SPOTS.beadnell.water = Math.round(marine.current.sea_surface_temperature);
-    }
-
-    showActivity(localStorage.getItem(ACTIVITY_KEY) || "wing");
-  } catch (err) {
-    console.error("Couldn't load conditions:", err);
+  if (weather.daily && weather.daily.sunset) {
+    const setTime = weather.daily.sunset[0];
+    s.sunset = setTime.slice(11, 16);
+    const hoursLeft = (new Date(setTime) - Date.now()) / 3600000;
+    s.lightLeft =
+      hoursLeft > 0 ? Math.round(hoursLeft) + " hr light" : "after dark";
   }
+
+  if (marine.current.wave_height != null) {
+    s.wave = Number(marine.current.wave_height.toFixed(1));
+  }
+  if (marine.current.wave_period != null) {
+    s.period = Math.round(marine.current.wave_period);
+  }
+  if (marine.current.sea_surface_temperature != null) {
+    s.water = Math.round(marine.current.sea_surface_temperature);
+  }
+}
+
+async function loadWind() {
+  const tileSpots = [...document.querySelectorAll(".favourite-tile")].map(
+    (card) => card.dataset.spot,
+  );
+  const keys = [...new Set([PAGE_SPOT_KEY, ...tileSpots])].filter(
+    (k) => SPOTS[k],
+  );
+  const results = await Promise.allSettled(keys.map(loadCurrent));
+
+  results.forEach((r, i) => {
+    if (r.status === "rejected") {
+      console.error(`Couldn't load conditions for ${keys[i]}:`, r.reason);
+    }
+  });
+
+  showActivity(localStorage.getItem(ACTIVITY_KEY) || "wing");
 }
 
 loadWind();
@@ -702,7 +734,8 @@ async function loadHours() {
   if (!strip && !windDays) return;
 
   const url =
-    "https://api.open-meteo.com/v1/forecast?latitude=55.5560&longitude=-1.5900" +
+    "https://api.open-meteo.com/v1/forecast?" +
+    coords() +
     "&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m" +
     "&daily=sunrise,sunset" +
     "&forecast_days=7&wind_speed_unit=mph&timezone=Europe%2FLondon&cell_selection=sea";
@@ -721,11 +754,8 @@ async function loadHours() {
   }
 }
 
-// wind forecast (site page)
-
 let selectedWindDay = 0;
 
-// which hour in HOURLY is "now"
 function nowIndex(d) {
   const i = d.time.findIndex((t) => new Date(t) > new Date()) - 1;
   return i < 0 ? 0 : i;
@@ -961,7 +991,8 @@ async function loadTide() {
   if (!document.querySelector(".tide-chart-wrap")) return;
 
   const url =
-    "https://marine-api.open-meteo.com/v1/marine?latitude=55.5560&longitude=-1.5900" +
+    "https://marine-api.open-meteo.com/v1/marine?" +
+    coords() +
     "&hourly=sea_level_height_msl&forecast_days=2" +
     "&timezone=Europe%2FLondon&cell_selection=sea";
 
@@ -1084,7 +1115,8 @@ async function loadWaves() {
   if (!row) return;
 
   const url =
-    "https://marine-api.open-meteo.com/v1/marine?latitude=55.5560&longitude=-1.5900" +
+    "https://marine-api.open-meteo.com/v1/marine?" +
+    coords() +
     "&daily=wave_height_max,wave_period_max,wave_direction_dominant" +
     "&forecast_days=7&timezone=Europe%2FLondon&cell_selection=sea";
 
@@ -1157,7 +1189,8 @@ async function loadMarineHours() {
   if (!document.querySelector(".site-best")) return;
 
   const url =
-    "https://marine-api.open-meteo.com/v1/marine?latitude=55.5560&longitude=-1.5900" +
+    "https://marine-api.open-meteo.com/v1/marine?" +
+    coords() +
     "&hourly=wave_height,wave_period,wave_direction,sea_level_height_msl" +
     "&forecast_days=7&timezone=Europe%2FLondon&cell_selection=sea";
 
@@ -1346,3 +1379,62 @@ document.getElementById("best-share")?.addEventListener("click", async () => {
     alert("Copied to clipboard");
   }
 });
+
+function milesBetween(lat1, lon1, lat2, lon2) {
+  const R = 3959;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function showDistances() {
+  document.querySelectorAll(".favourite-tile").forEach((card) => {
+    const s = SPOTS[card.dataset.spot];
+    const el = card.querySelector(".spot-dist");
+    if (s && s.miles != null && el)
+      el.textContent = Math.round(s.miles) + " mi";
+  });
+}
+
+function useNearestSpot() {
+  if (FIXED_SPOT || !navigator.geolocation) return;
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const { latitude, longitude } = pos.coords;
+
+      let nearest = null;
+      let nearestMiles = Infinity;
+      for (const [key, s] of Object.entries(SPOTS)) {
+        s.miles = milesBetween(latitude, longitude, s.lat, s.lon);
+        if (s.miles < nearestMiles) {
+          nearest = key;
+          nearestMiles = s.miles;
+        }
+      }
+
+      showDistances();
+      localStorage.setItem(NEAREST_KEY, nearest);
+
+      if (nearest === PAGE_SPOT_KEY) return;
+
+      PAGE_SPOT_KEY = nearest;
+      PAGE_SPOT = SPOTS[nearest];
+      PAGE_SPOT_NAME = PAGE_SPOT.name;
+
+      fillSpotNames();
+      loadWind();
+      loadHours();
+    },
+    (err) => {
+      console.warn("No location, staying on", PAGE_SPOT_NAME, "-", err.message);
+    },
+    { maximumAge: 10 * 60 * 1000, timeout: 10000 },
+  );
+}
+
+useNearestSpot();
