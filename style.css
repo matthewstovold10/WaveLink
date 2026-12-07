@@ -2301,7 +2301,7 @@ footer p {
 .wind-hour-plot {
   position: relative;
   width: 100%;
-  height: 84px;
+  height: 100px;
 }
 
 .wind-hour-bar {
@@ -2323,6 +2323,34 @@ footer p {
   margin-left: -3px;
   border-radius: 50%;
   background: #0f1e26;
+}
+
+.wind-hour-gust {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--dot) + 14px);
+  text-align: center;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  color: #55626a;
+}
+
+.wind-hour.is-now .wind-hour-gust {
+  color: #0f1e26;
+  font-weight: 700;
+}
+
+.gust-key {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 3px 1px 6px;
+  border-radius: 50%;
+  background: #0f1e26;
+  vertical-align: middle;
 }
 
 .wind-hour[data-level="1"] .wind-hour-bar {
@@ -2778,6 +2806,10 @@ footer p {
   font-size: 21px;
   font-weight: 800;
   letter-spacing: -0.5px;
+}
+
+.favs-title:focus {
+  outline: none;
 }
 
 .favs-done {

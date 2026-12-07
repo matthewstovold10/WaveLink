@@ -1056,6 +1056,7 @@ function showWindHours(day) {
         <div class="wind-hour${isNow ? " is-now" : ""}" data-level="${windLevel(wind)}"
              style="--bar: ${((wind / maxGust) * PLOT).toFixed(1)}px; --dot: ${((gust / maxGust) * PLOT).toFixed(1)}px">
           <span class="wind-hour-plot">
+            <span class="wind-hour-gust">${gust}</span>
             <span class="wind-hour-dot"></span>
             <span class="wind-hour-bar"></span>
           </span>
