@@ -30,14 +30,19 @@
 
   const splash = document.getElementById("splash");
 
-  // The splash plays once when the app is opened. Moving between pages skips it.
-  // sessionStorage forgets everything when the tab is closed, so a fresh visit plays it again.
-  const alreadyPlayed = sessionStorage.getItem("wl-splash-played") === "1";
+  // Show the splash at most once every 6 hours, not on every launch
+  const SPLASH_KEY = "wl-splash-at";
+  const SPLASH_EVERY = 6 * 60 * 60 * 1000;
+  const lastSplash = Number(localStorage.getItem(SPLASH_KEY)) || 0;
+  const alreadyPlayed =
+    sessionStorage.getItem("wl-splash-played") === "1" ||
+    Date.now() - lastSplash < SPLASH_EVERY;
 
   if (splash && alreadyPlayed) {
     splash.remove();
   } else if (splash) {
     sessionStorage.setItem("wl-splash-played", "1");
+    localStorage.setItem(SPLASH_KEY, Date.now());
     const word = splash.querySelector(".splash-word");
     const brand = document.querySelector(".brand");
     document.body.classList.add("is-splashing");

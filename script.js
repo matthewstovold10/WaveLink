@@ -1079,10 +1079,14 @@ document.getElementById("wind-days")?.addEventListener("change", (e) => {
   showWindHours(selectedWindDay);
 });
 
+let lastRefresh = Date.now();
+
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
+  if (Date.now() - lastRefresh < FRESH_FOR) return;
+  lastRefresh = Date.now();
   loadWind();
-  if (Date.now() - hoursLoadedAt > FRESH_FOR) loadHours();
+  loadHours();
 });
 
 function windLevel(mph) {
@@ -1204,6 +1208,25 @@ const CHART_DATUM = 2.7;
 const HOURS_BACK = 3;
 const HOURS_FWD = 9;
 
+let marinePromise = null;
+
+function getMarine() {
+  if (!marinePromise) {
+    const url =
+      "https://marine-api.open-meteo.com/v1/marine?" +
+      coords() +
+      "&hourly=wave_height,wave_period,wave_direction,sea_level_height_msl" +
+      "&daily=wave_height_max,wave_period_max,wave_direction_dominant" +
+      "&forecast_days=7&timezone=Europe%2FLondon&cell_selection=sea";
+
+    marinePromise = fetchJson(url).catch((err) => {
+      marinePromise = null;
+      throw err;
+    });
+  }
+  return marinePromise;
+}
+
 async function loadTide() {
   if (!document.querySelector(".tide-chart-wrap")) return;
   if (PAGE_SPOT.inland) {
@@ -1211,14 +1234,8 @@ async function loadTide() {
     return;
   }
 
-  const url =
-    "https://marine-api.open-meteo.com/v1/marine?" +
-    coords() +
-    "&hourly=sea_level_height_msl&forecast_days=2" +
-    "&timezone=Europe%2FLondon&cell_selection=sea";
-
   try {
-    const d = (await fetch(url).then((r) => r.json())).hourly;
+    const d = (await getMarine()).hourly;
     drawTide(d.time, d.sea_level_height_msl);
   } catch (err) {
     console.error("Couldn't load tide:", err);
@@ -1340,14 +1357,8 @@ async function loadWaves() {
     return;
   }
 
-  const url =
-    "https://marine-api.open-meteo.com/v1/marine?" +
-    coords() +
-    "&daily=wave_height_max,wave_period_max,wave_direction_dominant" +
-    "&forecast_days=7&timezone=Europe%2FLondon&cell_selection=sea";
-
   try {
-    const d = (await fetch(url).then((r) => r.json())).daily;
+    const d = (await getMarine()).daily;
     const heights = d.wave_height_max;
 
     const scaleMax = Math.max(1, ...heights.filter((h) => h != null));
@@ -1378,7 +1389,7 @@ async function loadWaves() {
           "wave-day" +
           (i === 0 ? " is-today" : "") +
           (i === best ? " is-best" : "");
-        const level = h != null && h < 0.5 ? "low" : "mid";
+        const level = waveLevel(h);
 
         const arrow =
           dir == null
@@ -1408,6 +1419,14 @@ async function loadWaves() {
 
 loadWaves();
 
+function waveLevel(m) {
+  if (m == null || m < 0.5) return 1;
+  if (m < 1) return 2;
+  if (m < 1.5) return 3;
+  if (m < 2.5) return 4;
+  return 5;
+}
+
 let DAILY = null;
 let MARINE_HOURLY = null;
 
@@ -1426,14 +1445,8 @@ async function loadMarineHours() {
     return;
   }
 
-  const url =
-    "https://marine-api.open-meteo.com/v1/marine?" +
-    coords() +
-    "&hourly=wave_height,wave_period,wave_direction,sea_level_height_msl" +
-    "&forecast_days=7&timezone=Europe%2FLondon&cell_selection=sea";
-
   try {
-    MARINE_HOURLY = (await fetch(url).then((r) => r.json())).hourly;
+    MARINE_HOURLY = (await getMarine()).hourly;
     renderBestWindow();
   } catch (err) {
     console.error("Couldn't load marine hours:", err);
@@ -1983,3 +1996,219 @@ function enableSwipeToClose(sheetEl) {
 
 enableSwipeToClose(document.getElementById("check-in-sheet"));
 enableSwipeToClose(document.getElementById("done-sheet"));
+
+const ALERTS_KEY = "wl-fav-alerts";
+const favsSheet = document.getElementById("favs-sheet");
+const favsEditBtn = document.getElementById("favs-edit");
+
+if (favsSheet && favsEditBtn) {
+  const favsList = document.getElementById("favs-list");
+  const favsEmpty = document.getElementById("favs-empty");
+  const suggWrap = document.getElementById("favs-suggest-wrap");
+  const suggRow = document.getElementById("favs-suggest");
+  const toast = document.getElementById("favs-toast");
+  const toastText = document.getElementById("favs-toast-text");
+
+  let lastRemoved = null;
+  let toastTimer = null;
+
+  const ICON_MINUS = `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#c9411a"/><path d="M7.5 12h9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+  const ICON_UP = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`;
+  const ICON_DOWN = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+  const ICON_PLUS = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9411a" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
+
+  function getAlerts() {
+    try {
+      return JSON.parse(localStorage.getItem(ALERTS_KEY)) || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveFavs(keys) {
+    localStorage.setItem(FAV_KEY, JSON.stringify(keys));
+  }
+
+  function suggestionKeys() {
+    const favs = getFavs();
+    return Object.keys(SPOTS)
+      .filter((k) => !favs.includes(k))
+      .sort((a, b) => (SPOTS[a].miles ?? 9999) - (SPOTS[b].miles ?? 9999))
+      .slice(0, 2);
+  }
+
+  function renderFavsSheet() {
+    const favs = getFavs();
+    const alerts = getAlerts();
+    const activity = localStorage.getItem(ACTIVITY_KEY) || "wing";
+    const plan = ACTIVITIES[activity];
+
+    document.getElementById("favs-sport").textContent = SPORT_SHORT[activity];
+
+    favsList.innerHTML = favs
+      .map((key, i) => {
+        const name = SPOTS[key].name;
+        const on = !!alerts[key];
+        return `
+          <li class="favs-row">
+            <button type="button" class="favs-remove" data-key="${key}" data-action="remove"
+              aria-label="Remove ${name}">${ICON_MINUS}</button>
+            <span class="favs-info">
+              <span class="favs-name-row">
+                <span class="favs-pos">${i + 1}</span>
+                <span class="favs-name">${name}</span>
+              </span>
+              <button type="button" class="favs-alert" role="switch" aria-checked="${on}"
+                data-key="${key}" data-action="alert">
+                <span class="favs-track"><span class="favs-knob"></span></span>
+                Alert me when it’s good
+              </button>
+            </span>
+            <span class="favs-move">
+              <button type="button" data-key="${key}" data-action="up"
+                aria-label="Move ${name} up" ${i === 0 ? "disabled" : ""}>${ICON_UP}</button>
+              <button type="button" data-key="${key}" data-action="down"
+                aria-label="Move ${name} down" ${i === favs.length - 1 ? "disabled" : ""}>${ICON_DOWN}</button>
+            </span>
+          </li>`;
+      })
+      .join("");
+
+    favsEmpty.hidden = favs.length > 0;
+
+    const sugg = suggestionKeys();
+    suggWrap.hidden = sugg.length === 0;
+    suggRow.innerHTML = sugg
+      .map((key) => {
+        const s = SPOTS[key];
+        const miles = s.miles != null ? Math.round(s.miles) + " mi" : "";
+        const verdict =
+          typeof s.wind === "number" ? plan.verdict(s)[0].trim() : "";
+        const sub = [miles, verdict].filter(Boolean).join(" · ");
+        return `
+          <button type="button" data-add="${key}" aria-label="Add ${s.name} to favourites">
+            <span class="favs-sugg-text">
+              <span class="favs-sugg-name">${s.name}</span>
+              <span class="favs-sugg-sub">${sub || "Tap to add"}</span>
+            </span>
+            ${ICON_PLUS}
+          </button>`;
+      })
+      .join("");
+  }
+
+  function refocus(key, action) {
+    const el = favsList.querySelector(
+      `[data-key="${key}"][data-action="${action}"]`,
+    );
+    if (el && !el.disabled) el.focus();
+  }
+
+  function showToast(text) {
+    toastText.textContent = text;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 5000);
+  }
+
+  function hideToast() {
+    toast.hidden = true;
+    lastRemoved = null;
+  }
+
+  async function loadSuggestionData() {
+    const missing = suggestionKeys().filter(
+      (k) => typeof SPOTS[k].wind !== "number",
+    );
+    if (!missing.length) return;
+    await loadCurrentMany(missing);
+    if (favsSheet.open) renderFavsSheet();
+  }
+
+  function openFavs() {
+    hideToast();
+    renderFavsSheet();
+    favsSheet.showModal();
+    lockScroll();
+    loadSuggestionData();
+  }
+
+  function closeFavs() {
+    favsSheet.close();
+  }
+
+  favsEditBtn.addEventListener("click", openFavs);
+  document.getElementById("favs-back").addEventListener("click", closeFavs);
+  document.getElementById("favs-done").addEventListener("click", closeFavs);
+
+  favsSheet.addEventListener("close", () => {
+    hideToast();
+    unlockScroll();
+    refreshFavourites();
+  });
+
+  favsList.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+
+    const key = btn.dataset.key;
+    const action = btn.dataset.action;
+    const favs = getFavs().slice();
+    const i = favs.indexOf(key);
+    if (i < 0) return;
+
+    if (action === "alert") {
+      const alerts = getAlerts();
+      alerts[key] = !alerts[key];
+      localStorage.setItem(ALERTS_KEY, JSON.stringify(alerts));
+      renderFavsSheet();
+      refocus(key, "alert");
+      return;
+    }
+
+    if (action === "up" || action === "down") {
+      const j = action === "up" ? i - 1 : i + 1;
+      if (j < 0 || j >= favs.length) return;
+      [favs[i], favs[j]] = [favs[j], favs[i]];
+      saveFavs(favs);
+      renderFavsSheet();
+      refocus(key, action);
+      return;
+    }
+
+    if (action === "remove") {
+      favs.splice(i, 1);
+      saveFavs(favs);
+      lastRemoved = { key, index: i };
+      renderFavsSheet();
+      showToast(`${SPOTS[key].name} removed`);
+    }
+  });
+
+  document.getElementById("favs-undo").addEventListener("click", () => {
+    if (!lastRemoved) return;
+    const favs = getFavs().slice();
+    favs.splice(lastRemoved.index, 0, lastRemoved.key);
+    saveFavs(favs);
+    hideToast();
+    renderFavsSheet();
+  });
+
+  suggRow.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-add]");
+    if (!btn) return;
+    saveFavs([...getFavs(), btn.dataset.add]);
+    hideToast();
+    renderFavsSheet();
+    loadSuggestionData();
+  });
+
+  document.getElementById("favs-add").addEventListener("click", () => {
+    closeFavs();
+    document.getElementById("search-open")?.click();
+  });
+}
+
+if ("serviceWorker" in navigator && location.hostname.endsWith("github.io")) {
+  navigator.serviceWorker.register("service-worker.js");
+}

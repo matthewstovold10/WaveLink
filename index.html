@@ -13,6 +13,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#e2e8e5" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"
@@ -119,6 +120,76 @@
             alt=""
           />
         </a>
+      </dialog>
+      <dialog class="favs-sheet" id="favs-sheet" aria-labelledby="favs-title">
+        <div class="favs-top">
+          <button
+            type="button"
+            class="favs-back"
+            id="favs-back"
+            aria-label="Back"
+          >
+            <svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </button>
+          <h2 class="favs-title" id="favs-title">Favourite spots</h2>
+          <button type="button" class="favs-done" id="favs-done">Done</button>
+        </div>
+
+        <p class="favs-intro">
+          Put your go-to spot first: this is the order they show on Home. Alerts
+          tell you when a spot is
+          <b>good for <span id="favs-sport">wing</span></b
+          >.
+        </p>
+
+        <ol
+          class="favs-list"
+          id="favs-list"
+          aria-label="Favourite spots, in order"
+        ></ol>
+
+        <p class="favs-empty" id="favs-empty" hidden>
+          No favourites yet. Add the beaches you check most and they’ll sit at
+          the top of Home.
+        </p>
+
+        <button type="button" class="favs-add" id="favs-add">
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#c9411a"
+            stroke-width="2.6"
+            stroke-linecap="round"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Add a spot
+        </button>
+
+        <div class="favs-suggest" id="favs-suggest-wrap">
+          <h3 class="search-label">Suggested near you</h3>
+          <div class="favs-suggest-row" id="favs-suggest"></div>
+        </div>
+
+        <div class="favs-toast" id="favs-toast" role="status" hidden>
+          <span id="favs-toast-text"></span>
+          <button type="button" id="favs-undo">Undo</button>
+        </div>
       </dialog>
       <div class="checked-banner" id="checked-banner" hidden>
         <span class="checked-dot"></span>
@@ -383,7 +454,9 @@
       <section class="favourite-spots">
         <div class="favourite-spots-heading">
           <h3 class="favourite-spots-title">Favourite spots</h3>
-          <a href="#" class="favourite-spots-edit">Edit</a>
+          <button type="button" class="favourite-spots-edit" id="favs-edit">
+            Edit
+          </button>
         </div>
         <div class="favourite-tiles" id="favourite-tiles"></div>
       </section>
@@ -393,7 +466,7 @@
           Home
         </a>
         <a href="map.html" class="tab">
-          <img src="assets/icons/nav/map.svg" alt="" />
+          <img src="assets/icons/ui/old-map-icon.svg" alt="" />
           Map
         </a>
         <a href="friends.html" class="tab">

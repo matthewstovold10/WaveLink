@@ -647,7 +647,7 @@ header {
 }
 
 .bar-slot:first-child .bar-label {
-  color: #c9411a;
+  color: #0f1e26;
   font-weight: 800;
 }
 
@@ -668,7 +668,9 @@ header {
 }
 
 .bar-slot:first-child .bar {
-  background: #c9411a;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 3.5px #0f1e26;
 }
 
 .hero-metrics {
@@ -2159,13 +2161,11 @@ footer p {
   color: #55626a;
 }
 
-/* day tiles */
 .wind-days {
   display: flex;
   gap: 6px;
 }
 
-/* hide the real radio buttons */
 .wind-days input {
   position: absolute;
   opacity: 0;
@@ -2206,10 +2206,40 @@ footer p {
   color: #55626a;
 }
 
-/* best day */
+.wind-days {
+  padding-top: 8px;
+}
+
+.wind-days label {
+  position: relative;
+}
+
+.wind-days input:first-of-type + label .day-name {
+  color: #0f1e26;
+  font-weight: 800;
+}
+
 .wind-days label.is-best {
-  background: #fbeee9;
   border-color: #c9411a;
+  background: #fbeee9;
+}
+
+.wind-days label.is-best::before {
+  content: "Best";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #c9411a;
+  box-shadow: 0 0 0 2px #fff;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .wind-days label.is-best .day-name,
@@ -2218,15 +2248,10 @@ footer p {
   color: #c9411a;
 }
 
-/* selected day (comes last so it wins) */
 .wind-days input:checked + label {
-  background: #0f1e26;
-}
-
-.wind-days input:checked + label .day-name,
-.wind-days input:checked + label .day-wind,
-.wind-days input:checked + label .day-dir {
-  color: #eef1ef;
+  background: #fff;
+  border-color: #0f1e26;
+  box-shadow: 0 2px 8px -2px rgba(15, 30, 38, 0.18);
 }
 
 .wind-best {
@@ -2237,7 +2262,7 @@ footer p {
   font-weight: 800;
   color: #c9411a;
 }
-/* hourly chart */
+
 .wind-hours-head {
   display: flex;
   align-items: baseline;
@@ -2319,10 +2344,9 @@ footer p {
 .wind-hour.is-now .wind-hour-bar {
   box-shadow:
     0 0 0 2px #fff,
-    0 0 0 3.5px #c9411a;
+    0 0 0 3.5px #0f1e26;
 }
 
-/* key */
 .wind-legend {
   display: flex;
   justify-content: space-between;
@@ -2382,7 +2406,7 @@ footer p {
 
 .wind-hour.is-now .wind-hour-value,
 .wind-hour.is-now .wind-hour-label {
-  color: #c9411a;
+  color: #0f1e26;
   font-weight: 800;
 }
 
@@ -2458,12 +2482,26 @@ footer p {
   background: #1e5a73;
 }
 
-.wave-day[data-level="low"] .wave-bar {
-  background: #a9c4d0;
+.wave-day[data-level="1"] .wave-bar {
+  background: var(--wind-1);
+}
+.wave-day[data-level="2"] .wave-bar {
+  background: var(--wind-2);
+}
+.wave-day[data-level="3"] .wave-bar {
+  background: var(--wind-3);
+}
+.wave-day[data-level="4"] .wave-bar {
+  background: var(--wind-4);
+}
+.wave-day[data-level="5"] .wave-bar {
+  background: var(--wind-5);
 }
 
 .wave-day.is-today .wave-bar {
-  background: #0f1e26;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 3.5px #0f1e26;
 }
 
 .wave-height {
@@ -2473,7 +2511,7 @@ footer p {
   color: #0f1e26;
 }
 
-.wave-day[data-level="low"] .wave-height {
+.wave-day[data-level="1"] .wave-height {
   color: #55626a;
 }
 
@@ -2490,14 +2528,30 @@ footer p {
 }
 
 .wave-day.is-best {
+  position: relative;
   border-color: #c9411a;
   background: #fbeee9;
 }
 
-.wave-day.is-best .wave-bar {
+.wave-day.is-best::before {
+  content: "Best";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 6px;
   background: #c9411a;
+  box-shadow: 0 0 0 2px #fff;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
+.wave-day.is-best .wave-day-name,
 .wave-day.is-best .wave-height,
 .wave-day.is-best .wave-period,
 .wave-day.is-best .wave-arrow {
@@ -2662,4 +2716,400 @@ footer p {
   font-weight: 600;
   line-height: 1.45;
   color: #55626a;
+}
+
+.favourite-spots-edit {
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.favs-sheet {
+  width: 100%;
+  max-width: 402px;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 12px) 16px 24px;
+  border: 0;
+  background: linear-gradient(180deg, #e2e8e5 0, #eef1ef 150px);
+  color: #0f1e26;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family:
+    "Manrope",
+    -apple-system,
+    sans-serif;
+}
+
+.favs-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.favs-sheet::backdrop {
+  background: #eef1ef;
+}
+
+.favs-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.favs-back {
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  border: 0;
+  background: none;
+  color: #0f1e26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.favs-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.favs-done {
+  margin-left: auto;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 20px;
+  background: #0f1e26;
+  color: #eef1ef;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.favs-intro {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #24343c;
+}
+
+.favs-intro b {
+  font-weight: 800;
+  color: #0f1e26;
+}
+
+.favs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px #d3d9d6;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.favs-list:empty {
+  display: none;
+}
+
+.favs-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 8px 6px;
+}
+
+.favs-row + .favs-row {
+  border-top: 1px solid #e3e8e5;
+}
+
+.favs-remove {
+  width: 40px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.favs-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.favs-name-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.favs-pos {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #55626a;
+}
+
+.favs-name {
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.favs-home {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #1e5a73;
+  white-space: nowrap;
+}
+
+.favs-alert {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #24343c;
+  cursor: pointer;
+}
+
+.favs-track {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: #d3d9d6;
+  transition: background 0.2s;
+}
+
+.favs-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.2s;
+}
+
+.favs-alert[aria-checked="true"] .favs-track {
+  background: #c9411a;
+}
+
+.favs-alert[aria-checked="true"] .favs-knob {
+  left: 16px;
+}
+
+.favs-move {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+
+.favs-move button {
+  width: 44px;
+  height: 30px;
+  border: 0;
+  background: none;
+  color: #24343c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.favs-move button:disabled {
+  color: #d3d9d6;
+  cursor: default;
+}
+
+.favs-empty {
+  margin: 0;
+  padding: 20px 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #d3d9d6;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #55626a;
+}
+
+.favs-add {
+  flex-shrink: 0;
+  height: 52px;
+  border: 1.5px dashed #d3d9d6;
+  border-radius: 14px;
+  background: none;
+  color: #0f1e26;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.favs-suggest {
+  margin-top: 6px;
+}
+
+.favs-suggest-row {
+  display: flex;
+  gap: 8px;
+}
+
+.favs-suggest-row button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 56px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #d3d9d6;
+  color: #0f1e26;
+  font-family: inherit;
+  text-align: left;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.favs-sugg-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.favs-sugg-name {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.favs-sugg-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #55626a;
+}
+
+.favs-toast {
+  position: sticky;
+  bottom: 12px;
+  margin-top: auto;
+  flex-shrink: 0;
+  height: 54px;
+  border-radius: 14px;
+  background: #0f1e26;
+  color: #eef1ef;
+  display: flex;
+  align-items: center;
+  padding: 0 6px 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.5);
+}
+
+.favs-toast[hidden] {
+  display: none;
+}
+
+.favs-toast button {
+  margin-left: auto;
+  height: 42px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: #f6ded3;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* make taps feel instant on phones */
+a,
+button,
+label {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.check-in-button,
+.cam-button,
+.btn-primary,
+.favourite-tile,
+.pills label,
+.until-chips label,
+.visibility label,
+.search-result,
+.browse-map,
+.favs-done,
+.favs-add,
+.favs-suggest-row button,
+.wind-days label,
+.site-best-reminder,
+.site-best-share,
+.tab {
+  transition:
+    transform 0.12s ease,
+    opacity 0.12s ease;
+}
+
+.check-in-button:active,
+.cam-button:active,
+.btn-primary:active,
+.pills label:active,
+.until-chips label:active,
+.visibility label:active,
+.favs-done:active,
+.favs-add:active,
+.favs-suggest-row button:active,
+.wind-days label:active,
+.site-best-reminder:active,
+.site-best-share:active {
+  transform: scale(0.96);
+}
+
+.favourite-tile:active,
+.search-result:active,
+.browse-map:active {
+  transform: scale(0.98);
+}
+
+.tab:active {
+  opacity: 0.6;
 }

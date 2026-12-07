@@ -9,6 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="manifest" href="manifest.json" />
     <meta
       name="viewport"
@@ -258,6 +259,13 @@
           <h2>Wave forecast</h2>
         </div>
         <div class="wave-days" id="wave-days"></div>
+        <ul class="wind-legend" aria-label="Wave colour key, metres">
+          <li data-level="1">&lt;0.5</li>
+          <li data-level="2">0.5–1</li>
+          <li data-level="3">1–1.5</li>
+          <li data-level="4">1.5–2.5</li>
+          <li data-level="5">2.5+ m</li>
+        </ul>
       </section>
       <section class="site-best">
         <div class="site-best-header">
