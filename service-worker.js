@@ -8,7 +8,7 @@
    so phones pick up the new copies.
    ========================================================== */
 
-const VERSION = "wl-v1";
+const VERSION = "wl-v2";
 const API_CACHE = "wl-api";
 const API_FRESH = 10 * 60 * 1000; // reuse weather data for 10 minutes
 

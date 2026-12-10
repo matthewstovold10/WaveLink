@@ -1,20 +1,76 @@
 const SPOTS = {
-  beadnell: { name: "Beadnell Bay", lat: 55.556, lon: -1.59 },
-  budle: { name: "Budle Bay", lat: 55.625, lon: -1.745 },
-  bamburgh: { name: "Bamburgh", lat: 55.609, lon: -1.708 },
-  embleton: { name: "Embleton Bay", lat: 55.497, lon: -1.608 },
-  alnmouth: { name: "Alnmouth", lat: 55.387, lon: -1.606 },
-  druridge: { name: "Druridge Bay", lat: 55.293, lon: -1.565 },
-  newbiggin: { name: "Newbiggin", lat: 55.184, lon: -1.507 },
-  blyth: { name: "Blyth Beach", lat: 55.112, lon: -1.497 },
-  tynemouth: { name: "Tynemouth", lat: 55.027, lon: -1.424 },
-  southshields: { name: "South Shields", lat: 55.004, lon: -1.413 },
-  seaburn: { name: "Seaburn", lat: 54.932, lon: -1.366 },
+  beadnell: {
+    name: "Beadnell Bay",
+    lat: 55.556,
+    lon: -1.59,
+    go: "Beadnell Bay car park, Beadnell",
+  },
+  budle: {
+    name: "Budle Bay",
+    lat: 55.625,
+    lon: -1.745,
+    go: "Budle Bay car park, Bamburgh",
+  },
+  bamburgh: {
+    name: "Bamburgh",
+    lat: 55.609,
+    lon: -1.708,
+    go: "Bamburgh beach car park",
+  },
+  embleton: {
+    name: "Embleton Bay",
+    lat: 55.497,
+    lon: -1.608,
+    go: "Embleton Bay car park",
+  },
+  alnmouth: {
+    name: "Alnmouth",
+    lat: 55.387,
+    lon: -1.606,
+    go: "Alnmouth beach car park",
+  },
+  druridge: {
+    name: "Druridge Bay",
+    lat: 55.293,
+    lon: -1.565,
+    go: "Druridge Bay Country Park",
+  },
+  newbiggin: {
+    name: "Newbiggin",
+    lat: 55.184,
+    lon: -1.507,
+    go: "Newbiggin-by-the-Sea beach car park",
+  },
+  blyth: {
+    name: "Blyth Beach",
+    lat: 55.112,
+    lon: -1.497,
+    go: "Blyth beach car park",
+  },
+  tynemouth: {
+    name: "Tynemouth",
+    lat: 55.027,
+    lon: -1.424,
+    go: "Tynemouth Longsands car park",
+  },
+  southshields: {
+    name: "South Shields",
+    lat: 55.004,
+    lon: -1.413,
+    go: "Sandhaven Beach car park, South Shields",
+  },
+  seaburn: {
+    name: "Seaburn",
+    lat: 54.932,
+    lon: -1.366,
+    go: "Seaburn beach car park, Sunderland",
+  },
   gullane: {
     name: "Gullane Bay",
     area: "North Berwick, East Lothian",
     lat: 56.039,
     lon: -2.836,
+    go: "Gullane Bents car park",
   },
   derwent: {
     name: "Derwent Reservoir",
@@ -22,6 +78,7 @@ const SPOTS = {
     lat: 54.859,
     lon: -1.975,
     inland: true,
+    go: "Derwent Reservoir Sailing Club, Blanchland",
   },
 };
 
@@ -2208,6 +2265,49 @@ if (favsSheet && favsEditBtn) {
     closeFavs();
     document.getElementById("search-open")?.click();
   });
+}
+
+const directionsLink = document.getElementById("site-directions");
+
+if (directionsLink) {
+  const spot = PAGE_SPOT;
+  const where = spot.park
+    ? `${spot.park.lat},${spot.park.lon}`
+    : encodeURIComponent(spot.go || `${spot.name} car park`);
+
+  const googleWeb = `https://www.google.com/maps/dir/?api=1&destination=${where}`;
+  const googleApp = `comgooglemaps://?daddr=${where}&directionsmode=driving`;
+  const appleMaps = `https://maps.apple.com/?daddr=${where}&q=${encodeURIComponent(spot.name)}`;
+
+  const isIOS =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+  directionsLink.href = googleWeb;
+
+  if (isIOS) {
+    directionsLink.addEventListener("click", (e) => {
+      e.preventDefault();
+
+      let opened = false;
+      const onHide = () => {
+        if (document.hidden) opened = true;
+      };
+      document.addEventListener("visibilitychange", onHide);
+
+      window.location.href = googleApp;
+
+      setTimeout(() => {
+        document.removeEventListener("visibilitychange", onHide);
+        if (!opened && !document.hidden) window.location.href = appleMaps;
+      }, 1200);
+    });
+  }
+
+  directionsLink.setAttribute("aria-label", `Directions to ${spot.name}`);
+
+  const text = document.getElementById("site-directions-text");
+  if (text) text.textContent = `Directions to ${spot.name}`;
 }
 
 if ("serviceWorker" in navigator && location.hostname.endsWith("github.io")) {

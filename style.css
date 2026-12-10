@@ -707,7 +707,7 @@ header {
   height: 46px;
   border: 0;
   border-radius: 12px;
-  background: #0f1e26;
+  background: #c9411a;
   color: #eef1ef;
   font-size: 15px;
   font-weight: 800;
@@ -2686,7 +2686,7 @@ footer p {
 }
 
 .site-best {
-  margin-bottom: calc(24px + env(safe-area-inset-bottom));
+  margin-bottom: 12px;
 }
 
 .search-row {
@@ -3144,4 +3144,29 @@ label {
 
 .tab:active {
   opacity: 0.6;
+}
+
+.site-directions {
+  height: 50px;
+  margin-bottom: calc(24px + env(safe-area-inset-bottom));
+  border-radius: 14px;
+  background: #c9411a;
+  box-shadow: 0 0 0 1px #d3d9d6;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.site-directions svg {
+  color: #fff;
+}
+
+.site-directions:active {
+  transform: scale(0.98);
 }
